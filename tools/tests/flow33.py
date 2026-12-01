@@ -23,7 +23,7 @@ with sync_playwright() as p:
     pg.reload(); pg.wait_for_timeout(250)
     # home
     titles=[e.inner_text() for e in pg.query_selector_all('.tab-row .row-title')]
-    ok(titles==['Drugs','Treatment Protocols'],'home has the two tabs: '+str(titles))
+    ok(titles[:2]==['Drugs','Treatment Protocols'],'home has the Drugs and Treatment Protocols tabs: '+str(titles))
     ok('Medication list' not in pg.inner_text('#app') and pg.query_selector('.set-card') is not None,'medication decks moved off home; settings still there')
     pg.screenshot(path='/home/claude/tests/home2.png',full_page=True)
     # Drugs

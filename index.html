@@ -1692,8 +1692,53 @@ function sideDeck(g,side){
 }
 const PDECKS=['a','p'].flatMap(g=>[sideDeck(g,'BLS'),sideDeck(g,'ALS')]);
 const protoIds=g=>PROTOS.filter(p=>p.g===g).map(p=>p.id);
+/* Learned in class: from the Class 47 schedule. Each entry is a class day and the drugs/protocols reviewed in
+   that day's 4:30 slot. It shows up in "Learned in class" from 5:00 pm that day. Built from the schedule PDF. */
+const CLASS_LEARNED=[
+ ["2026-08-19",["proto:s-138-shock", "proto:s-168-shock"]],
+ ["2026-09-02",["proto:s-121-airway-obstruction", "proto:s-160-airway-obstruction"]],
+ ["2026-09-09",["proto:s-136-respiratory-distress", "card:Epinephrine (1:1,000)"]],
+ ["2026-09-14",["card:Ipratropium Bromide", "card:Albuterol / Levalbuterol"]],
+ ["2026-09-23",["proto:s-139-trauma", "card:Ketamine"]],
+ ["2026-09-30",["proto:s-124-burns", "card:Fentanyl"]],
+ ["2026-10-05",["card:Morphine", "card:Tranexamic Acid"]],
+ ["2026-10-07",["proto:s-141-pain-management"]],
+ ["2026-10-13",["card:Diphenhydramine"]],
+ ["2026-11-02",["card:Atropine", "proto:s-127-extracorporeal-cardiopulmonary-resuscitation-ecpr-criteria"]],
+ ["2026-11-04",["proto:s-126-discomfort-pain-of-suspected-cardiac-origin"]],
+ ["2026-11-09",["card:Nitroglycerin"]],
+ ["2026-11-16",["card:Aspirin", "card:Sodium Bicarbonate"]],
+ ["2026-11-18",["card:Epinephrine (1:100,000)"]],
+ ["2026-11-23",["card:Adenosine", "card:Amiodarone"]],
+ ["2026-11-25",["proto:s-127-unstable-bradycardia", "proto:s-131-hemodialysis-patient"]],
+ ["2026-11-30",["proto:s-127-supraventricular-tachycardia", "proto:s-127-atrial-fibrillation-flutter"]],
+ ["2026-12-07",["card:Lidocaine", "proto:s-127-pulseless-electrical-activity", "proto:s-127-asystole-termination-of-resuscitation"]],
+ ["2026-12-09",["proto:s-127-ventricular-tachycardia"]],
+ ["2026-12-14",["proto:s-127-ventricular-fibrillation-pulseless-vt", "card:Epinephrine (1:10,000)"]],
+ ["2027-01-04",["proto:s-123-altered-neurologic-function-non-traumatic", "proto:s-127-adjunct-cardiac-devices"]],
+ ["2027-01-06",["proto:s-122-allergic-reaction-anaphylaxis", "card:Activated Charcoal"]],
+ ["2027-01-13",["proto:s-134-poisoning-overdose", "card:Glucagon"]],
+ ["2027-01-18",["proto:s-132-decompression-illness-diving-altitude-related-incidents", "proto:s-129-envenomation-injuries"]],
+ ["2027-01-25",["proto:s-142-psychiatric-behavioral-emergencies", "card:Naloxone"]],
+ ["2027-01-27",["card:Dextrose"]],
+ ["2027-02-03",["proto:s-133-obstetrical-emergencies-newborn-deliveries"]],
+ ["2027-02-08",["card:Magnesium Sulfate", "proto:s-120-abdominal-discomfort-gi-gu-non-traumatic"]],
+ ["2027-02-15",["proto:s-130-environmental-exposure", "proto:s-172-brue-brief-resolved-unexplained-event"]],
+ ["2027-02-17",["card:Calcium Chloride"]],
+ ["2027-02-22",["card:Ondansetron", "proto:s-163-unstable-bradycardia", "proto:s-163-supraventricular-tachycardia"]],
+ ["2027-03-01",["proto:s-163-ventricular-fibrillation-pulseless-vt", "proto:s-163-ventricular-tachycardia", "card:Acetaminophen (IV)"]],
+ ["2027-03-03",["proto:s-163-pulseless-electrical-activity-asystole"]],
+ ["2027-03-08",["card:Midazolam", "proto:s-143-sepsis"]],
+];
+function learnedNow(now){
+  const t=now||new Date(), day=dayKey(t.getTime()), late=t.getHours()>=17, out=[];
+  CLASS_LEARNED.forEach(([d,ids])=>{ if(d<day||(d===day&&late)) ids.forEach(id=>{ if(deckById(id)) out.push({id,date:d}); }); });
+  return out.reverse();
+}
+const fmtLearned=d=>new Date(d+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'});
 // Where each screen's back button goes.
 function backFor(deck){
+  if(ui.from==='learned'&&deck&&(deck.card||deck.proto)&&!deck.pside) return {act:'learned',label:'Learned in class'};
   if(deck&&deck.proto) return {act:'plist',grp:deck.grp,label:`${PGRP[deck.grp]} protocols`};
   if(deck&&deck.pside) return {act:'protos',label:'Treatment Protocols'};
   if(deck&&deck.card) return {act:'cards',label:'Drug cards'};
@@ -1715,8 +1760,8 @@ try{ Object.keys(localStorage).filter(k=>k.startsWith('pdrill:run:')).forEach(k=
 snapParts();
 function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
 const freshPres=()=>({missed:false,hinted:false,nw:null,redo:false,mn:false});
-// A run nobody has touched yet: nothing cleared or missed, nothing typed in the box, no hint used. It isn't saved
-// (so opening a deck and backing out doesn't leave it "In progress 0/x"), and one left that way is dropped.
+// A run nobody has touched yet: nothing cleared, missed or skipped, nothing typed in the box, no hint used. It isn't
+// saved (so opening a deck and backing out doesn't leave it "In progress 0/x"), and one left that way is dropped.
 function untouched(r){
   if(!r||r.gone) return false;
   const p=r.pres||{}, d=r.draft||{};
@@ -1845,6 +1890,7 @@ function renderHome(){
     <div class="list">
       <div class="row tab-row"><button class="row-main" data-act="drugs"><span class="row-title">Drugs</span><span class="row-meta">P-115 medication list · ${DRUGS.length} drug cards${mastered?` <span class="chip ok">${mastered} mastered</span>`:''}</span></button></div>
       <div class="row tab-row"><button class="row-main" data-act="protos"><span class="row-title">Treatment Protocols</span><span class="row-meta">Adult and pediatric · ${PROTOS.length} protocols${pmastered?` <span class="chip ok">${pmastered} mastered</span>`:''}</span></button></div>
+      <div class="row tab-row"><button class="row-main" data-act="learned"><span class="row-title">Learned in class</span><span class="row-meta">${learnedMeta()}</span></button></div>
     </div>
   </section>
   <section>
@@ -1923,6 +1969,32 @@ function renderPlist(){
   <div class="list" id="protoList">${protoRows(g,ui['pq'+g]||'')}</div>`;
   const s=document.getElementById('protoSearch');
   s.addEventListener('input',()=>{ ui['pq'+g]=s.value; document.getElementById('protoList').innerHTML=protoRows(g,s.value); });
+}
+
+/* Learned in class tab */
+function learnedMeta(){
+  const l=learnedNow(), nd=l.filter(x=>x.id.startsWith('card:')).length, np=l.length-nd;
+  if(!l.length) return 'Nothing yet';
+  return `${nd} drug${nd===1?'':'s'} · ${np} protocol${np===1?'':'s'}`;
+}
+function learnedRow(x){
+  const d=deckById(x.id), isCard=x.id.startsWith('card:');
+  const title=isCard?d.title:d.short, meta=isCard?`${d.items.length} sections`:`${PGRP[d.grp]} · ${d.num} · ${d.items.length} section${d.items.length===1?'':'s'}`;
+  const icon=isCard?cardIcon(x.id.slice(5)):progIcon(d.id);
+  return `<div class="row">
+    <button class="row-main row-icon" data-act="start" data-from="learned" data-id="${esc(d.id)}">${timerHTML(d.id)}${icon}<span class="row-text"><span class="row-title">${esc(title)}</span><span class="row-meta">${esc(meta)} · learned ${esc(fmtLearned(x.date))} ${status(d)}</span></span></button>
+    <button class="row-side" data-act="study" data-from="learned" data-id="${esc(d.id)}" aria-label="Review ${esc(title)}">Review</button>
+  </div>`;
+}
+function renderLearned(){
+  const l=learnedNow(), drugs=l.filter(x=>x.id.startsWith('card:')), prots=l.filter(x=>!x.id.startsWith('card:'));
+  const sec=(h,arr,none)=>`<section><h2 class="sect">${h}</h2><div class="list">${arr.length?arr.map(learnedRow).join(''):`<p class="empty">${none}</p>`}</div></section>`;
+  app.innerHTML=`
+  <div class="topbar"><button class="back" data-act="home"><span class="chev" aria-hidden="true">‹</span>Home</button><div class="tb-right">Class 47</div></div>
+  <h1 class="h-res">Learned in class</h1>
+  <p class="lede">Drugs and protocols your class has covered so far. New ones show up here after each Monday and Wednesday class. Tap one to drill every section in order.</p>
+  ${sec('Drugs',drugs,'No drugs covered yet.')}
+  ${sec('Treatment Protocols',prots,'No protocols covered yet.')}`;
 }
 
 /* Drug card list */
@@ -2657,6 +2729,7 @@ function render(){
   else if(ui.screen==='drugs') renderDrugs();
   else if(ui.screen==='protos') renderProtos();
   else if(ui.screen==='plist') renderPlist();
+  else if(ui.screen==='learned') renderLearned();
   else if(ui.screen==='about') renderAbout();
   else { ui.screen='home'; renderHome(); }
 }
@@ -2687,21 +2760,22 @@ app.addEventListener('click',e=>{
   const b=e.target.closest('[data-act]'); if(!b) return;
   const a=b.dataset.act, id=b.dataset.id;
   // Leaving a drill nothing was done in: don't keep it as "In progress 0/x".
-  if(ui.screen==='drill'&&run&&!run.one&&['home','cards','drugs','protos','plist','about','study','review'].includes(a)&&untouched(run)){
+  if(ui.screen==='drill'&&run&&!run.one&&['home','cards','drugs','protos','plist','learned','about','study','review'].includes(a)&&untouched(run)){
     const sv=store.runs[run.deckId]; if(sv&&!sv.gone) dropRun(run.deckId);
     run=null;
   }
   switch(a){
-    case 'home': ui.screen='home'; ui.err=''; render(); window.scrollTo({top:0}); break;
-    case 'cards': ui.screen='cards'; render(); window.scrollTo({top:0}); break;
-    case 'drugs': ui.screen='drugs'; render(); window.scrollTo({top:0}); break;
-    case 'protos': ui.screen='protos'; render(); window.scrollTo({top:0}); break;
-    case 'plist': ui.screen='plist'; if(b.dataset.grp) ui.grp=b.dataset.grp; render(); window.scrollTo({top:0}); break;
+    case 'home': ui.screen='home'; ui.err=''; ui.from=''; render(); window.scrollTo({top:0}); break;
+    case 'cards': ui.screen='cards'; ui.from=''; render(); window.scrollTo({top:0}); break;
+    case 'drugs': ui.screen='drugs'; ui.from=''; render(); window.scrollTo({top:0}); break;
+    case 'protos': ui.screen='protos'; ui.from=''; render(); window.scrollTo({top:0}); break;
+    case 'plist': ui.screen='plist'; ui.from=''; if(b.dataset.grp) ui.grp=b.dataset.grp; render(); window.scrollTo({top:0}); break;
+    case 'learned': ui.screen='learned'; ui.from=''; render(); window.scrollTo({top:0}); break;
     case 'about': ui.screen='about'; render(); window.scrollTo({top:0}); break;
     case 'signin': doSignIn(); break;
     case 'signout': doSignOut(); break;
-    case 'start': startDeck(id,false); break;
-    case 'study': ui.screen='study'; ui.deckId=id; render(); window.scrollTo({top:0}); break;
+    case 'start': if(b.dataset.from!==undefined) ui.from=b.dataset.from; startDeck(id,false); break;
+    case 'study': if(b.dataset.from!==undefined) ui.from=b.dataset.from; ui.screen='study'; ui.deckId=id; render(); window.scrollTo({top:0}); break;
     case 'mode': store.settings.mode=b.dataset.v; touch(); render(); break;
     case 'go': primary(); break;
     case 'reveal':
