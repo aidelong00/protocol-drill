@@ -8,7 +8,7 @@ with sync_playwright() as p:
     pg=b.new_page(viewport={'width':390,'height':1000}); errs=[]; pg.on('pageerror',lambda e: errs.append(str(e)))
     pg.goto('file:///home/claude/protocol-drill/index.html'); pg.wait_for_timeout(300)
     pg.evaluate("()=>localStorage.clear()"); pg.reload(); pg.wait_for_timeout(300)
-    pg.click('[data-act=start][data-id=adv]'); pg.wait_for_timeout(150)
+    pg.evaluate('()=>{ if(!document.querySelector("[data-act=start][data-id=adv]")){ const d=document.querySelector(\'[data-act=drugs]\'); if(d) d.click(); } }'); pg.click('[data-act=start][data-id=adv]'); pg.wait_for_timeout(150)
     X=pg.inner_text('#drug'); items=ADV[X]
     pg.click('#mnBtn'); pg.click('[data-act=mnview][data-v=az]'); pg.wait_for_timeout(60)
     pg.click('#reveal'); pg.wait_for_timeout(120)

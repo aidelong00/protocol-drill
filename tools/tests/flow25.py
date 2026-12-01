@@ -9,7 +9,7 @@ with sync_playwright() as p:
     pg.evaluate("()=>{ localStorage.clear(); localStorage.setItem('pdrill:v1',JSON.stringify({settings:{mode:'keys',auto:false,v:3,live:false,prot:true},progress:{},custom:[],mnem:{},mnemLast:{},updatedAt:Date.now()})); }")
     pg.reload(); pg.wait_for_timeout(200)
     # Indications deck: answer with 2 wrong words far apart + wrong protocols
-    pg.click('[data-act=start][data-id=ind]'); pg.wait_for_timeout(200)
+    pg.evaluate('()=>{ if(!document.querySelector("[data-act=start][data-id=ind]")){ const d=document.querySelector(\'[data-act=drugs]\'); if(d) d.click(); } }'); pg.click('[data-act=start][data-id=ind]'); pg.wait_for_timeout(200)
     for attempt in range(30):
         pg.click('#reveal'); pg.wait_for_timeout(120)
         A=pg.inner_text('.fb-ans'); P=pg.inner_text('.fb-prot').replace('Protocols:','').strip()

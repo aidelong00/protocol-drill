@@ -9,7 +9,7 @@ with sync_playwright() as p:
     pg.reload(); pg.wait_for_timeout(200)
     st=lambda: pg.evaluate("JSON.parse(localStorage.getItem('pdrill:v1'))")
     # a full run of the Amiodarone card, one section cleared
-    pg.click('[data-act=cards]'); pg.fill('#cardSearch','amiodarone'); pg.wait_for_timeout(80); pg.click('#cardList [data-act=start]'); pg.wait_for_timeout(200)
+    pg.evaluate('()=>{ if(!document.querySelector("[data-act=cards]")){ const d=document.querySelector(\'[data-act=drugs]\'); if(d) d.click(); } }'); pg.click('[data-act=cards]'); pg.fill('#cardSearch','amiodarone'); pg.wait_for_timeout(80); pg.click('#cardList [data-act=start]'); pg.wait_for_timeout(200)
     pg.click('#reveal'); pg.wait_for_timeout(100); a=pg.inner_text('.fb-ans'); pg.fill('#ans',a); pg.keyboard.press('Enter'); pg.wait_for_timeout(500)
     for _ in range(3):
         if pg.query_selector('.fb.miss') is None and pg.query_selector('#go') and pg.inner_text('#go')!='Check': pg.click('#go'); pg.wait_for_timeout(200)
@@ -17,7 +17,7 @@ with sync_playwright() as p:
         else: break
     before=st()['runs']['card:Amiodarone']; print('full run before:',len(before['cleared']),'cleared, at',pg.inner_text('#ask'))
     # Review -> Drill just the Notes
-    pg.click('[data-act=cards]'); pg.wait_for_timeout(100); pg.fill('#cardSearch','amiodarone'); pg.wait_for_timeout(80)
+    pg.evaluate('()=>{ if(!document.querySelector("[data-act=cards]")){ const d=document.querySelector(\'[data-act=drugs]\'); if(d) d.click(); } }'); pg.click('[data-act=cards]'); pg.wait_for_timeout(100); pg.fill('#cardSearch','amiodarone'); pg.wait_for_timeout(80)
     pg.click('#cardList [data-act=study]'); pg.wait_for_timeout(200)
     n=pg.locator('[data-act=drillone]').count(); ok(n==8,f'Review shows a Drill button on each of the 8 sections ({n})')
     pg.screenshot(path='/home/claude/tests/review_drill.png',clip={'x':0,'y':0,'width':390,'height':700})
@@ -38,8 +38,8 @@ with sync_playwright() as p:
     pg.click('[data-act=review]'); pg.wait_for_timeout(150); ok(pg.query_selector('.study') is not None,'Back to review works')
     # a regular deck: drill one card from the Notes deck review
     pg.click('.back'); pg.wait_for_timeout(150)
-    if pg.query_selector('[data-act=study][data-id=notes]'): pg.click('[data-act=study][data-id=notes]')
-    else: pg.click('[data-act=home]'); pg.wait_for_timeout(100); pg.click('[data-act=study][data-id=notes]')
+    if pg.query_selector('[data-act=study][data-id=notes]'): pg.evaluate('()=>{ if(!document.querySelector("[data-act=study][data-id=notes]")){ const d=document.querySelector(\'[data-act=drugs]\'); if(d) d.click(); } }'); pg.click('[data-act=study][data-id=notes]')
+    else: pg.evaluate("()=>{ for(let n=0;n<5&&!document.querySelector('.tab-row');n++){ const h=document.querySelector('[data-act=home]')||document.querySelector('.back'); if(!h) break; h.click(); } }"); pg.wait_for_timeout(100); pg.evaluate('()=>{ if(!document.querySelector("[data-act=study][data-id=notes]")){ const d=document.querySelector(\'[data-act=drugs]\'); if(d) d.click(); } }'); pg.click('[data-act=study][data-id=notes]')
     pg.wait_for_timeout(150); pg.query_selector_all('[data-act=drillone]')[2].click(); pg.wait_for_timeout(200)
     ok('NOTES' in pg.inner_text('#ask').upper() or pg.query_selector('#drug') is not None,'Notes deck: drill one drug\'s notes')
     print('errors:',errs); b.close()

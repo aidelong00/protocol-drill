@@ -20,7 +20,7 @@ with sync_playwright() as p:
     seed([dk(-2),dk(-1)])
     pg.screenshot(path='/home/claude/tests/streak_home.png')
     # answer cards correctly in the mechanisms deck
-    pg.click('[data-act=start][data-id=moa]'); pg.wait_for_timeout(150)
+    pg.evaluate('()=>{ if(!document.querySelector("[data-act=start][data-id=moa]")){ const d=document.querySelector(\'[data-act=drugs]\'); if(d) d.click(); } }'); pg.click('[data-act=start][data-id=moa]'); pg.wait_for_timeout(150)
     pg.screenshot(path='/home/claude/tests/back_btn.png',clip={'x':0,'y':0,'width':390,'height':120})
     MOA=json.loads(pg.evaluate("()=>JSON.stringify(null)") or 'null')
     html=open('/home/claude/protocol-drill/index.html').read()
@@ -33,9 +33,9 @@ with sync_playwright() as p:
     # 1st: miss it (wrong answer) -> doesn't count
     pg.fill('#ans','totally wrong words here'); pg.keyboard.press('Enter'); pg.wait_for_timeout(200)
     ok(len(st()['today']['k'])==0,'a missed card does not count')
-    pg.click('[data-act=home]'); pg.wait_for_timeout(100)
+    pg.evaluate("()=>{ for(let n=0;n<5&&!document.querySelector('.tab-row');n++){ const h=document.querySelector('[data-act=home]')||document.querySelector('.back'); if(!h) break; h.click(); } }"); pg.wait_for_timeout(100)
     pg.click('#restartBtn') if pg.query_selector('#restartBtn') else None
-    pg.click('[data-act=start][data-id=moa]'); pg.wait_for_timeout(150)
+    pg.evaluate('()=>{ if(!document.querySelector("[data-act=start][data-id=moa]")){ const d=document.querySelector(\'[data-act=drugs]\'); if(d) d.click(); } }'); pg.click('[data-act=start][data-id=moa]'); pg.wait_for_timeout(150)
     if pg.query_selector('#restartBtn'): pg.click('#restartBtn'); pg.wait_for_timeout(60); pg.click('#restartBtn'); pg.wait_for_timeout(150)
     for i in range(3):
         drug=pg.inner_text('#drug').title()
@@ -48,7 +48,7 @@ with sync_playwright() as p:
         print('  answered',names[0],'-> today count',cnt)
         pg.click('#go'); pg.wait_for_timeout(200)
     s2=st(); ok(len(s2['today']['k'])==3 and dk(0) in s2['days'],'3 first-try answers: today counted')
-    pg.click('[data-act=home]'); pg.wait_for_timeout(150)
+    pg.evaluate("()=>{ for(let n=0;n<5&&!document.querySelector('.tab-row');n++){ const h=document.querySelector('[data-act=home]')||document.querySelector('.back'); if(!h) break; h.click(); } }"); pg.wait_for_timeout(150)
     ok('3 day streak' in pg.inner_text('.dayrow') and pg.locator('.day-streak.pending').count()==0,'home shows 3 day streak, fire lit')
     pg.screenshot(path='/home/claude/tests/streak_home2.png')
     print('errors:',errs); b.close()

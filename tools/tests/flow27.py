@@ -6,7 +6,7 @@ with sync_playwright() as p:
     pg.goto('file:///home/claude/protocol-drill/index.html'); pg.wait_for_timeout(300)
     pg.evaluate("()=>{ localStorage.clear(); localStorage.setItem('pdrill:v1',JSON.stringify({settings:{mode:'keys',auto:false,v:3,live:true,prot:true},progress:{},custom:[],mnem:{},mnemLast:{},updatedAt:Date.now()})); }")
     pg.reload(); pg.wait_for_timeout(200)
-    pg.click('[data-act=cards]'); pg.fill('#cardSearch','bupren'); pg.wait_for_timeout(80); pg.click('#cardList [data-act=start]'); pg.wait_for_timeout(200)
+    pg.evaluate('()=>{ if(!document.querySelector("[data-act=cards]")){ const d=document.querySelector(\'[data-act=drugs]\'); if(d) d.click(); } }'); pg.click('[data-act=cards]'); pg.fill('#cardSearch','bupren'); pg.wait_for_timeout(80); pg.click('#cardList [data-act=start]'); pg.wait_for_timeout(200)
     print('section:',pg.inner_text('#drug'))
     ok(pg.locator('#drugBoxes .db-box').count()==2 and not pg.is_visible('#ans'),'two boxes, main box hidden')
     ok([e.inner_text() for e in pg.query_selector_all('.db-name')]==['Buprenorphine:','Naloxone:'],'labels in front')
@@ -21,7 +21,7 @@ with sync_playwright() as p:
     print('after check:',fb)
     ok(pg.query_selector('.fb.miss') is None and pg.query_selector('.fb') is not None,'both boxes right: correct')
     # go on to the next section and come back to the class section later? test a wrong answer on a fresh deck
-    pg.click('[data-act=cards]'); pg.wait_for_timeout(100); pg.fill('#cardSearch','bupren'); pg.wait_for_timeout(80); pg.click('#cardList [data-act=start]'); pg.wait_for_timeout(200)
+    pg.evaluate('()=>{ if(!document.querySelector("[data-act=cards]")){ const d=document.querySelector(\'[data-act=drugs]\'); if(d) d.click(); } }'); pg.click('[data-act=cards]'); pg.wait_for_timeout(100); pg.fill('#cardSearch','bupren'); pg.wait_for_timeout(80); pg.click('#cardList [data-act=start]'); pg.wait_for_timeout(200)
     if pg.query_selector('#restartBtn'): pg.click('#restartBtn'); pg.wait_for_timeout(60); pg.click('#restartBtn'); pg.wait_for_timeout(200)
     print('after restart:', pg.inner_text('#ask') if pg.query_selector('#ask') else pg.inner_text('#app')[:200])
     bx=pg.query_selector_all('#drugBoxes .db-box')
@@ -32,13 +32,13 @@ with sync_playwright() as p:
     part=pg.inner_text('.fix .fix-text').replace('Naloxone:','').strip()
     bx=pg.query_selector_all('#drugBoxes .db-box'); bx[1].fill(part); bx[1].dispatch_event('input')
     # leave and come back: text stays in the right box
-    pg.click('[data-act=cards]'); pg.wait_for_timeout(100); pg.fill('#cardSearch','bupren'); pg.wait_for_timeout(80); pg.click('#cardList [data-act=start]'); pg.wait_for_timeout(250)
+    pg.evaluate('()=>{ if(!document.querySelector("[data-act=cards]")){ const d=document.querySelector(\'[data-act=drugs]\'); if(d) d.click(); } }'); pg.click('[data-act=cards]'); pg.wait_for_timeout(100); pg.fill('#cardSearch','bupren'); pg.wait_for_timeout(80); pg.click('#cardList [data-act=start]'); pg.wait_for_timeout(250)
     vals=[e.input_value() for e in pg.query_selector_all('#drugBoxes .db-box')]; print('after leaving and coming back:',vals)
     ok(vals[1]==part and vals[0]=='','typed text comes back in the Naloxone box')
     pg.click('#go'); pg.wait_for_timeout(500)
     ok(pg.query_selector('.fb.miss') is None,'retyped part passes')
     # Albuterol / Levalbuterol mechanism sections show which drug
-    pg.click('[data-act=cards]'); pg.wait_for_timeout(100); pg.fill('#cardSearch','albuterol'); pg.wait_for_timeout(80); pg.click('#cardList [data-act=start]'); pg.wait_for_timeout(200)
+    pg.evaluate('()=>{ if(!document.querySelector("[data-act=cards]")){ const d=document.querySelector(\'[data-act=drugs]\'); if(d) d.click(); } }'); pg.click('[data-act=cards]'); pg.wait_for_timeout(100); pg.fill('#cardSearch','albuterol'); pg.wait_for_timeout(80); pg.click('#cardList [data-act=start]'); pg.wait_for_timeout(200)
     seen=[]
     for i in range(4):
         sec=pg.inner_text('#ask'); lab=pg.inner_text('#drugLbl') if pg.is_visible('#drugLbl') else ''

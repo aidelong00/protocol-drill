@@ -6,7 +6,7 @@ with sync_playwright() as p:
     pg.evaluate("()=>{ localStorage.clear(); localStorage.setItem('pdrill:v1',JSON.stringify({settings:{mode:'keys',auto:false,v:3,live:false,prot:true},progress:{},custom:[],mnem:{},mnemLast:{},updatedAt:Date.now()})); }")
     def card(q):
         pg.goto('file:///home/claude/protocol-drill/index.html'); pg.wait_for_timeout(200)
-        pg.click('[data-act=cards]'); pg.fill('#cardSearch',q); pg.wait_for_timeout(80); pg.click('#cardList [data-act=start]'); pg.wait_for_timeout(150)
+        pg.evaluate('()=>{ if(!document.querySelector("[data-act=cards]")){ const d=document.querySelector(\'[data-act=drugs]\'); if(d) d.click(); } }'); pg.click('[data-act=cards]'); pg.fill('#cardSearch',q); pg.wait_for_timeout(80); pg.click('#cardList [data-act=start]'); pg.wait_for_timeout(150)
     card('ondansetron')
     pg.fill('#ans','Antiemetic agent'); pg.keyboard.press('Enter'); pg.wait_for_timeout(150)
     print('1)', pg.inner_text('.fb-head'), '| top highlights:', pg.locator('.fb-ans .w.miss').count(), '| top bold:', [e.inner_text() for e in pg.query_selector_all('.fb-ans b.xb')], '| box highlights:', [e.inner_text() for e in pg.query_selector_all('.fix-text .w.miss')])
@@ -16,11 +16,11 @@ with sync_playwright() as p:
     # mechanism deck: Show answer, then full retype with "and and", then extra "not"
     pg.goto('file:///home/claude/protocol-drill/index.html'); pg.wait_for_timeout(200)
     for attempt in range(40):
-        pg.click('[data-act=start][data-id=moa]'); pg.wait_for_timeout(150)
+        pg.evaluate('()=>{ if(!document.querySelector("[data-act=start][data-id=moa]")){ const d=document.querySelector(\'[data-act=drugs]\'); if(d) d.click(); } }'); pg.click('[data-act=start][data-id=moa]'); pg.wait_for_timeout(150)
         if pg.inner_text('#drug')=='ONDANSETRON': break
         pg.click('#restartBtn'); pg.wait_for_timeout(60); pg.click('#restartBtn'); pg.wait_for_timeout(120)
         if pg.inner_text('#drug')=='ONDANSETRON': break
-        pg.click('[data-act=home]'); pg.wait_for_timeout(80)
+        pg.evaluate("()=>{ for(let n=0;n<5&&!document.querySelector('.tab-row');n++){ const h=document.querySelector('[data-act=home]')||document.querySelector('.back'); if(!h) break; h.click(); } }"); pg.wait_for_timeout(80)
     print('2) card:', pg.inner_text('#drug'))
     pg.click('#reveal'); pg.wait_for_timeout(150)
     A=pg.inner_text('.fb-ans'); print('   answer:', A)

@@ -14,8 +14,8 @@ try:
     pg.goto(URL); pg.wait_for_timeout(400)
     ok(pg.locator('.acct').count()==0,'no config: no account row')
     ok('saved on this device' in pg.inner_text('#syncNote'),'no config: device note')
-    pg.click('[data-act=start][data-id=moa]'); pg.wait_for_timeout(150); pg.type('#ans','Pancreatic'); pg.click('[data-act=home]'); pg.reload(); pg.wait_for_timeout(300)
-    pg.click('[data-act=start][data-id=moa]'); pg.wait_for_timeout(200); ok(pg.input_value('#ans')=='Pancreatic','no config: typed text kept across reload')
+    pg.evaluate('()=>{ if(!document.querySelector("[data-act=start][data-id=moa]")){ const d=document.querySelector(\'[data-act=drugs]\'); if(d) d.click(); } }'); pg.click('[data-act=start][data-id=moa]'); pg.wait_for_timeout(150); pg.type('#ans','Pancreatic'); pg.evaluate("()=>{ for(let n=0;n<5&&!document.querySelector('.tab-row');n++){ const h=document.querySelector('[data-act=home]')||document.querySelector('.back'); if(!h) break; h.click(); } }"); pg.reload(); pg.wait_for_timeout(300)
+    pg.evaluate('()=>{ if(!document.querySelector("[data-act=start][data-id=moa]")){ const d=document.querySelector(\'[data-act=drugs]\'); if(d) d.click(); } }'); pg.click('[data-act=start][data-id=moa]'); pg.wait_for_timeout(200); ok(pg.input_value('#ans')=='Pancreatic','no config: typed text kept across reload')
     ok(not errs,'no config: no errors '+str(errs)); ctx.close()
     # 2) fake Firebase
     ctx=b.new_context(viewport={'width':390,'height':900}); errs=[]
@@ -37,7 +37,7 @@ try:
     pg.reload(); pg.wait_for_timeout(400)
     ok('a@example.com' in pg.inner_text('.acct') and st()['settings']['auto']==False,'reload: still signed in, progress kept')
     # start a run, then sign out: device cleared
-    pg.click('[data-act=start][data-id=moa]'); pg.wait_for_timeout(150); pg.type('#ans','Pancreatic'); pg.click('[data-act=home]'); pg.wait_for_timeout(100)
+    pg.evaluate('()=>{ if(!document.querySelector("[data-act=start][data-id=moa]")){ const d=document.querySelector(\'[data-act=drugs]\'); if(d) d.click(); } }'); pg.click('[data-act=start][data-id=moa]'); pg.wait_for_timeout(150); pg.type('#ans','Pancreatic'); pg.evaluate("()=>{ for(let n=0;n<5&&!document.querySelector('.tab-row');n++){ const h=document.querySelector('[data-act=home]')||document.querySelector('.back'); if(!h) break; h.click(); } }"); pg.wait_for_timeout(100)
     pg.click('[data-act=signout]'); pg.wait_for_timeout(300)
     ok(pg.locator('[data-act=signin]').count()==1 and st()['settings']['auto']==False and not st().get('uid'),'signed out: device reset')
     ok(pg.evaluate("Object.keys(JSON.parse(localStorage.getItem('pdrill:v1')).runs||{}).length")==0,'signed out: runs cleared')

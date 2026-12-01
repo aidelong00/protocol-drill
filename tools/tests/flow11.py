@@ -11,7 +11,7 @@ with sync_playwright() as p:
     pg=b.new_page(viewport={'width':390,'height':1000}); errs=[]; pg.on('pageerror',lambda e: errs.append(str(e)))
     pg.goto('file:///home/claude/protocol-drill/index.html'); pg.wait_for_timeout(300)
     pg.evaluate("()=>{ localStorage.clear(); }"); pg.reload(); pg.wait_for_timeout(300)
-    pg.click('[data-act=start][data-id=moa]'); pg.wait_for_timeout(120)
+    pg.evaluate('()=>{ if(!document.querySelector("[data-act=start][data-id=moa]")){ const d=document.querySelector(\'[data-act=drugs]\'); if(d) d.click(); } }'); pg.click('[data-act=start][data-id=moa]'); pg.wait_for_timeout(120)
     pg.click('label.switch-row:has(#liveSwitch)'); pg.wait_for_timeout(60)
     print('switch label:', pg.inner_text('label.switch-row:has(#liveSwitch)'))
     # 1) clean answer, switch on
@@ -28,7 +28,7 @@ with sync_playwright() as p:
     pg.click('#go'); pg.wait_for_timeout(100)
     d=pg.inner_text('#drug'); words=MOA[d].split(' ')
     typeit(pg,' '.join(words[:3]+['zebra','giraffe','walrus'])); pg.reload(); pg.wait_for_timeout(300)
-    pg.click('[data-act=start][data-id=moa]'); pg.wait_for_timeout(150)
+    pg.evaluate('()=>{ if(!document.querySelector("[data-act=start][data-id=moa]")){ const d=document.querySelector(\'[data-act=drugs]\'); if(d) d.click(); } }'); pg.click('[data-act=start][data-id=moa]'); pg.wait_for_timeout(150)
     pg.fill('#ans',MOA[pg.inner_text('#drug')]); pg.click('#go'); pg.wait_for_timeout(100)
     print('warned, reloaded:', pg.inner_text('#drug'), '|', pg.inner_text('.fb-head'))
     print('errors:',errs); b.close()

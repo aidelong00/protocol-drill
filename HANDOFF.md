@@ -1,6 +1,6 @@
 # Protocol Drill — handoff script for the next session
 
-Follow this to keep building Protocol Drill exactly where the last session left off (handoff: 2026-11-21, updated 2026-11-25).
+Follow this to keep building Protocol Drill exactly where the last session left off (handoff: 2026-11-21, updated 2026-12-01).
 Sections 0–3 are the procedure; 4–5 are the reference you'll need while changing things; 6–8 are tests, open threads, history.
 
 ---
@@ -30,7 +30,7 @@ Sections 0–3 are the procedure; 4–5 are the reference you'll need while chan
 
 | Thing | Where |
 |---|---|
-| Claude version (artifact) | slug `b4eff82c-d9f9-4038-a0e1-5061c9accc87`, https://claude.ai/artifact/PLtae1h23avPqFDEyhwaHL, title "Protocol Drill", shared **public** (publishing needs `shared_live:'public'` and `artifact_title:'Protocol Drill'`). Live version at last update: `1795629388-968c`. |
+| Claude version (artifact) | slug `b4eff82c-d9f9-4038-a0e1-5061c9accc87`, https://claude.ai/artifact/PLtae1h23avPqFDEyhwaHL, title "Protocol Drill", shared **public** (publishing needs `shared_live:'public'` and `artifact_title:'Protocol Drill'`). Live version at last update: `1796150264-242f`. |
 | Artifact capabilities | `db` rules `[{path:"",read:"admin",write:"admin"},{path:"data/users/{self}",read:"interact",write:"interact"}]`, plus `user`. Each person's progress is the doc `data/users/<id>/state`. **Platform rule:** link viewers are "Viewers" and can never write the db, whatever the rules say (the tool also refuses to loosen rules on a public artifact). That's why the website exists. |
 | Website | https://aidelong00.github.io/protocol-drill/ (GitHub Pages, branch `main`, root). Repo **aidelong00/protocol-drill** (public). The Claude GitHub App is installed on the account, so `add_repo` with `access:"push"` works. |
 | Repo layout | `index.html` (built site), `config.js` (Firebase web config, public by design), `firebase.js` (bundled Firebase SDK: app, auth, firestore/lite), `manifest.webmanifest`, icons, `.nojekyll`, **`src/index.html` (the app source, same file as the artifact)**, `tools/` (build-web.py, fb-entry.js, setup.sh, run-tests.sh, tests/), this file. |
@@ -46,7 +46,7 @@ The Claude version and the website are separate apps with separate progress (Cla
 2. `bash /home/claude/gh-site/tools/setup.sh`. This recreates `/home/claude/protocol-drill/index.html` (source),
    `/home/claude/web/` (build script and site files), `/home/claude/tests/` and `/home/claude/packet/cards.json`
    (test fixture). The tests and build script use these absolute paths.
-3. Check that the source is current: `get_artifact` on the slug. If the live version isn't `1795629388-968c`, or
+3. Check that the source is current: `get_artifact` on the slug. If the live version isn't `1796150264-242f`, or
    isn't the one noted in the latest commit message, `read_artifact` it and save that HTML as the source
    (`/home/claude/protocol-drill/index.html` and `src/index.html`).
 4. Baseline: `bash /home/claude/gh-site/tools/run-tests.sh` (`node` argument = grading suites only, a few minutes;
@@ -140,7 +140,25 @@ rename anything it searches for, update the script.
 - **Run object:** `ids, queue, cleared, missed, missCount, phase ('answer'|'retype'|'correct'), fix {targets,i}, pres
   (per-showing flags: missed, hinted, assisted, redo, fail, nw), last, draft, t`. `normFix` merges every fix target
   into **one** step (`part` with `texts`/`n`, or `full`, plus `prot:true`; or `memory` after a stop or cut-off).
-- **Screens:** home, cards, drill, results, study, edit, about.
+- **Screens:** home, drugs, protos, plist (`ui.grp` 'a'/'p', search in `ui.pqa`/`ui.pqp`), cards, drill, results,
+  study, edit, about. Back buttons come from `backFor(deck)` / `backBtn(deck)` / `goBack(deck)`.
+- **Treatment protocols** (added 2026-12-01):
+  - Data: `PROTOS` in the DATA block, one line of JSON: `{id, num, t (title), g ('a'|'p'), parts:[[stage, lvl, text]],
+    n (notes)}`; `lvl` is 'BLS', 'ALS' or 'BLS and ALS'; `stage` is '' or e.g. 'Predelivery' (S-133/S-166 only).
+    Text keeps bullets ("• ", two spaces per nesting level), Ⓐ (AEMT mark), ✪ (public-safety footnote mark) and
+    superscript footnote digits; the grader ignores all of those (norm drops non-ASCII). `˂` was turned into `<`.
+  - Made from the user's "2026-2027_Protocol_Packet.pdf" (pages 75-153) with `tools/protocols/build.py`
+    (spec.json maps pages to protocols; ext.py has helpers). Put the PDF at `/home/claude/pk/packet.pdf`, run
+    `python3 build.py` there; it writes protos.json and coverage.txt (any text not captured: should be empty).
+    Then convert to the `const PROTOS=` line (see the snippet in history). The PDF itself isn't in the repo.
+  - Decks (outside CORE/DATA): `protoDeck(pid)` = id `proto:<pid>`, `card:true, proto:true, ordered`, sections =
+    parts then Notes, item `{d:'Title (S-xxx)', a, sec:pSec(stage,lvl), nw:1, ac:1}`. `sideDeck(g,'BLS'|'ALS')` in
+    `PDECKS` (ids `pbls-a`, `pals-a`, `pbls-p`, `pals-p`, `pside:true`): one card per matching part, shuffled,
+    `lab` = label with stage. `pSec` registers section descriptors (`psec:stage|lvl`) in `BY_ID` (ask/hint/ph only).
+  - `acronymOf(text)` (CORE): first letter of each line, uppercase; a line starting with a number gives the whole
+    number (sign kept: "≥20"); bullets, "1."/"a." list markers and footnote marks skipped. Button `#acBtn` + panel
+    `#acPanel`, shown on `item.ac` while answering (not on the redo step); `pres().ac`; using it sets `hinted`
+    (hintKind 'acronym' / 'acronym+next'). Review page shows "Acronym: …" for every protocol entry.
 
 ## 5. Behavior rules agreed with the user (don't regress these)
 
@@ -187,8 +205,25 @@ rename anything it searches for, update the script.
 - **Home:** header (tag, About button, title), then on the website the account row (just the email + Sign out, or
   "Sign in with Google"), then a centered row with the date (e.g. "November 21, 2026") and "🔥 N day streak",
   then one settings card of switches: Word for word / Mistake warning / Warning counts as a miss / Ask for
-  protocol numbers / Skip ahead after a correct answer. Then deck lists and Drug cards. Explanations live on the
-  About page. No color stripes or drug-class labels (they gave answers away).
+  protocol numbers / Skip ahead after a correct answer. Then **Study** with two tabs, **Drugs** and **Treatment
+  Protocols**, then Your decks (custom decks stay on home). Explanations live on the About page. No color stripes or
+  drug-class labels (they gave answers away).
+- **Drugs tab:** Learn a drug card, then the 8 medication-list decks (what used to be on home).
+- **Treatment Protocols tab:** Adult, then Pediatric (user chose separate groups), each with three blocks: Learn a
+  protocol (list with search by name or number, Review button per protocol) / Learn every BLS protocol / Learn every
+  ALS protocol. Back buttons: drill → "Adult protocols"/"Pediatric protocols" or "Treatment Protocols"; drug decks →
+  "Drugs"; drug cards → "Drug cards"; About/edit → "Home".
+- **Protocol rules agreed with the user:** text is word for word. Each area of S-127 (and S-163) is its own protocol
+  (CPR / Arrhythmias page 1, Unstable Bradycardia, SVT, A-fib/flutter, VT, VF/pulseless VT, PEA, Asystole/TOR, ROSC,
+  Adjunct Cardiac Devices, ECPR Criteria); those have only an ALS side, so they're not in the BLS deck. Notes and
+  footnotes under the boxes are a **Notes** section in Learn a protocol only (user's choice), not in the BLS/ALS
+  decks. Charts, flowcharts and forms are **left out** (user's choice): FAST-ED, COWS, DuoDote charts, ECPR and
+  traumatic-arrest flowcharts, birth report form, neonatal target-SpO2 table. S-133/S-166 keep their stages
+  (Predelivery, Delivery, Mother Post-Delivery, Neonatal Post-Delivery) as separate sections/cards; "BLS and ALS"
+  parts are in both the BLS and ALS decks (Claude's call, mentioned to the user).
+- **Acronym** (protocols only, user's choice): first letter of every line of the section; a line starting with a
+  number shows the full number ("100% O2 via mask" → 100). **Counts as a miss** (user's choice), like Show next
+  word. All other drill features (warnings, next word, skip, drafts, progress, decay, streak, drill one) apply.
 - **Deck progress bar:** shows "x% learned" (share of first-try answers in the last full run; starts at 0%).
 - **Learned:** a perfect full run (no misses, no go-backs) makes the deck Learned, and the mastery bar starts at
   10%. Each further perfect run adds 10%.
@@ -265,11 +300,15 @@ rename anything it searches for, update the script.
   - `mnorder`: mnemonic order. `dup`: doubled words on every card. `skip`: skipped-word warnings vs. flips.
   - `numw`: number words. `andopt`: optional "and" in mechanisms. `smalltypo`: small-word typos.
   - `ofswap`: "B of A" = "A B" (replays the user's Acetaminophen answer).
+  - `proto`: protocol data shape, acronym rules, and every protocol section typed as shown passes (both modes),
+    live check stays ok, next word works.
   - `grade.test.js` was retired: it predates the verbatim cards.
 - **Next-word accuracy:** `nwacc.js` compares the source with a saved baseline. Before a change that touches next
   word, run `cp /home/claude/protocol-drill/index.html /home/claude/protocol-drill/index.base.html`, then run it
   after the change.
 - **Flows (Playwright):**
+  - 33: Drugs / Treatment Protocols tabs, protocol card, Acronym, BLS/ALS decks, back buttons.
+  - Older flows reach the medication decks through the Drugs tab (they click it first via `evaluate`).
   - 5/7/8: core drill, search, results. 9/17/18: progress bar and mastery. 10/11: assisted cards, stops, warnings.
   - 12: class and redo. 13: mnemonic views. 16: next word "ions".
   - 19: drafts. 20/21: retype fixes and protocols. 22: skip warn/stop. 23: streak and back button.
@@ -290,6 +329,7 @@ rename anything it searches for, update the script.
 7. The website saves on every typing pause (a read and a write each time). That's fine on Firebase's free tier for
    a few users. If many classmates use it, lengthen the save delay.
 8. Old `ABBR` entries for "1st"/"first" are dead code now (ordinals become digits first). Harmless.
+9. Acronym skips "1."/"a." list markers (shows the first letter of the item instead of 1, 2, 3). Not asked about.
 
 ## 8. History (what was built, in order)
 
@@ -303,7 +343,10 @@ merging; next word prefers nearby matches (Ipratropium "acetylcholine" case); nu
 per drug; onto = to; optional joining "and" in mechanisms; warning-counts-as-miss switch (home and card screen);
 Show answer checks typed text; fix parts never doubled; small-word typos ("te" for "the", Glucagon case); cut-off
 grading of only the typed part (Magnesium Sulfate case). Handoff script; then "synthesis of prostaglandin" =
-"prostaglandin synthesis" (Acetaminophen case); Skip for now; Drill one card or section from Review; no "+word" markers in shown answers.
+"prostaglandin synthesis" (Acetaminophen case); Skip for now; Drill one card or section from Review; no "+word" markers in shown answers. 2026-12-01: Treatment Protocols
+(58 protocols from the 2026-27 packet), Drugs tab, Acronym; grader fixes found by the protocol text: "15 to 33 kg"
+in exact mode (refOf now reads a standalone "to"/dash between numbers as a range), and two typed words are no
+longer joined when the card itself has them side by side ("<70mm Hg" on a card that also says "mmHg").
 
 `nwacc.js` last results: verbatim 100%, swapped words 98.5%, wrong word 86.8%, word from later 83.3%, inserted
 word 93.9%.

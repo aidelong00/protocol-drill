@@ -28,6 +28,6 @@ with sync_playwright() as p:
     pg.evaluate("()=>{ const s=JSON.parse(localStorage.getItem('pdrill:v1')); s.progress.c1.lastAt=Date.now()-150*3600e3; s.progress['card:Adenosine']={runs:3,perfect:3,streak:3,learned:true,strikes:0,lastPct:100,lastMisses:0,lastAt:Date.now()-160*3600e3}; localStorage.setItem('pdrill:v1',JSON.stringify(s)); }")
     pg.goto('file:///home/claude/protocol-drill/index.html'); pg.wait_for_timeout(400)
     pg.locator('.row:has([data-id=c1])').screenshot(path='timer_row.png')
-    pg.click('[data-act=cards]'); pg.wait_for_timeout(200); pg.locator('.row:has([data-id="card:Adenosine"])').screenshot(path='timer_card.png')
+    pg.evaluate('()=>{ if(!document.querySelector("[data-act=cards]")){ const d=document.querySelector(\'[data-act=drugs]\'); if(d) d.click(); } }'); pg.click('[data-act=cards]'); pg.wait_for_timeout(200); pg.locator('.row:has([data-id="card:Adenosine"])').screenshot(path='timer_card.png')
     print('drug card countdown:', pg.locator('.row:has([data-id="card:Adenosine"]) .reset-timer').inner_text().replace('\n',' '))
     print('errors:',errs); b.close()

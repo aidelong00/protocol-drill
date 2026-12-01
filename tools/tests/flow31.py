@@ -10,7 +10,7 @@ with sync_playwright() as p:
     pg.evaluate("()=>{ localStorage.clear(); localStorage.setItem('pdrill:v1',JSON.stringify({settings:{mode:'keys',auto:false,v:3,live:false,prot:true},progress:{},custom:[],mnem:{},mnemLast:{},updatedAt:Date.now()})); }")
     pg.reload(); pg.wait_for_timeout(200)
     run=lambda k='moa': pg.evaluate(f"JSON.parse(localStorage.getItem('pdrill:v1')).runs['{k}']")
-    pg.click('[data-act=start][data-id=moa]'); pg.wait_for_timeout(150)
+    pg.evaluate('()=>{ if(!document.querySelector("[data-act=start][data-id=moa]")){ const d=document.querySelector(\'[data-act=drugs]\'); if(d) d.click(); } }'); pg.click('[data-act=start][data-id=moa]'); pg.wait_for_timeout(150)
     ok(pg.is_visible('#skipBtn'),'Skip for now shows on a fresh card')
     first=pg.inner_text('#drug'); r0=run(); 
     pg.fill('#ans','half typed'); pg.click('#skipBtn'); pg.wait_for_timeout(200)
@@ -22,7 +22,7 @@ with sync_playwright() as p:
         second=pg.inner_text('#drug'); pg.click('#nwBtn'); pg.wait_for_timeout(100); pg.click('#skipBtn'); pg.wait_for_timeout(200)
         ok(run()['misses']==1,'skipping after Show next word still counts that hint as a miss')
     # drug card: skip a section
-    pg.click('[data-act=home]'); pg.wait_for_timeout(100); pg.click('[data-act=cards]'); pg.fill('#cardSearch','glucagon'); pg.wait_for_timeout(80); pg.click('#cardList [data-act=start]'); pg.wait_for_timeout(200)
+    pg.evaluate("()=>{ for(let n=0;n<5&&!document.querySelector('.tab-row');n++){ const h=document.querySelector('[data-act=home]')||document.querySelector('.back'); if(!h) break; h.click(); } }"); pg.wait_for_timeout(100); pg.evaluate('()=>{ if(!document.querySelector("[data-act=cards]")){ const d=document.querySelector(\'[data-act=drugs]\'); if(d) d.click(); } }'); pg.click('[data-act=cards]'); pg.fill('#cardSearch','glucagon'); pg.wait_for_timeout(80); pg.click('#cardList [data-act=start]'); pg.wait_for_timeout(200)
     sec=pg.inner_text('#ask'); pg.click('#skipBtn'); pg.wait_for_timeout(200)
     rc=run('card:Glucagon'); print('drug card:',sec,'->',pg.inner_text('#ask'))
     ok('2 OF' in pg.inner_text('#ask').upper() or 'MECHANISM' in pg.inner_text('#ask').upper(),'drug card: skipping goes to the next section')
@@ -30,6 +30,6 @@ with sync_playwright() as p:
     # last card left: no skip
     pg.evaluate("()=>{ const s=JSON.parse(localStorage.getItem('pdrill:v1')); const r=s.runs['card:Glucagon']; r.queue=[]; r.t=Date.now(); localStorage.setItem('pdrill:v1',JSON.stringify(s)); }")
     pg.reload(); pg.wait_for_timeout(200)
-    pg.click('[data-act=cards]'); pg.wait_for_timeout(100); pg.fill('#cardSearch','glucagon'); pg.wait_for_timeout(80); pg.click('#cardList [data-act=start]'); pg.wait_for_timeout(200)
+    pg.evaluate('()=>{ if(!document.querySelector("[data-act=cards]")){ const d=document.querySelector(\'[data-act=drugs]\'); if(d) d.click(); } }'); pg.click('[data-act=cards]'); pg.wait_for_timeout(100); pg.fill('#cardSearch','glucagon'); pg.wait_for_timeout(80); pg.click('#cardList [data-act=start]'); pg.wait_for_timeout(200)
     ok(not pg.is_visible('#skipBtn'),'no Skip on the last card left')
     print('errors:',errs); b.close()

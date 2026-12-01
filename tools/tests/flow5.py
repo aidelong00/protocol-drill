@@ -10,7 +10,7 @@ with sync_playwright() as p:
     errs=[]; pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.goto('file:///home/claude/protocol-drill/index.html'); pg.wait_for_timeout(400)
     print('home rows:', [t for t in pg.locator('.row-title').all_inner_texts()])
-    pg.click('[data-act=start][data-id=ind]'); pg.wait_for_timeout(150)
+    pg.evaluate('()=>{ if(!document.querySelector("[data-act=start][data-id=ind]")){ const d=document.querySelector(\'[data-act=drugs]\'); if(d) d.click(); } }'); pg.click('[data-act=start][data-id=ind]'); pg.wait_for_timeout(150)
     def cur():
         n=pg.inner_text('#drug').title(); s=pg.inner_text('#sub')
         for k in IND:
@@ -36,7 +36,7 @@ with sync_playwright() as p:
     print('  moved on to:', pg.inner_text('#drug'))
     # contraindications None card + peds NA card
     for deck,store_,want in [('contra',CON,'None'),('peds',PED,'NA')]:
-        pg.click('[data-act=home]'); pg.click(f'[data-act=start][data-id={deck}]'); pg.wait_for_timeout(150)
+        pg.evaluate("()=>{ for(let n=0;n<5&&!document.querySelector('.tab-row');n++){ const h=document.querySelector('[data-act=home]')||document.querySelector('.back'); if(!h) break; h.click(); } }"); pg.evaluate("()=>{ const d=document.querySelector('[data-act=drugs]'); if(d) d.click(); }"); pg.click(f'[data-act=start][data-id={deck}]'); pg.wait_for_timeout(150)
         print(deck,'hint:', pg.inner_text('#cardHint'))
         for _ in range(40):
             d=pg.inner_text('#drug'); s=pg.inner_text('#sub')

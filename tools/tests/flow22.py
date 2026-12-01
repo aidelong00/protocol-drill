@@ -6,7 +6,7 @@ with sync_playwright() as p:
     pg.evaluate("()=>{ localStorage.clear(); localStorage.setItem('pdrill:v1',JSON.stringify({settings:{mode:'keys',auto:false,v:3,live:true,prot:true},progress:{},custom:[],mnem:{},mnemLast:{},updatedAt:Date.now()})); }")
     pg.reload(); pg.wait_for_timeout(200)
     print('home label:', [e.inner_text() for e in pg.query_selector_all('.set-row')][1].split('\n')[0])
-    pg.click('[data-act=cards]'); pg.fill('#cardSearch','calcium chloride'); pg.wait_for_timeout(80); pg.click('#cardList [data-act=start]'); pg.wait_for_timeout(150)
+    pg.evaluate('()=>{ if(!document.querySelector("[data-act=cards]")){ const d=document.querySelector(\'[data-act=drugs]\'); if(d) d.click(); } }'); pg.click('[data-act=cards]'); pg.fill('#cardSearch','calcium chloride'); pg.wait_for_timeout(80); pg.click('#cardList [data-act=start]'); pg.wait_for_timeout(150)
     # get to the mechanism section
     for _ in range(3):
         if 'MECHANISM' in pg.inner_text('.ask, h2, .q-title, #ask').upper() if pg.query_selector('#ask') else False: break

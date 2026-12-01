@@ -28,13 +28,13 @@ try:
         return d
     def show(pg): pg.evaluate("document.dispatchEvent(new Event('visibilitychange')); window.dispatchEvent(new Event('focus'))"); pg.wait_for_timeout(500)
     # A: two cards
-    A.click('[data-act=start][data-id=moa]'); A.wait_for_timeout(200)
+    A.evaluate('()=>{ if(!document.querySelector("[data-act=start][data-id=moa]")){ const d=document.querySelector(\'[data-act=drugs]\'); if(d) d.click(); } }'); A.click('[data-act=start][data-id=moa]'); A.wait_for_timeout(200)
     answer(A); answer(A); curA=A.inner_text('#drug'); A.wait_for_timeout(1500)
     ok(len(json.loads(DB['users/U'])['runs']['moa']['cleared'])==2,'A: run with 2 cleared saved to the account')
     # B: comes back to the app (stale), sees the run
     show(B)
-    ok('2/26' in B.inner_text('#app'),'B: home shows the run in progress (2/26) after switching back to it')
-    B.click('[data-act=start][data-id=moa]'); B.wait_for_timeout(200)
+    B.evaluate("()=>{ const d=document.querySelector('[data-act=drugs]'); if(d) d.click(); }"); B.wait_for_timeout(100); ok('2/26' in B.inner_text('#app'),'B: Drugs tab shows the run in progress (2/26) after switching back to it')
+    B.evaluate('()=>{ if(!document.querySelector("[data-act=start][data-id=moa]")){ const d=document.querySelector(\'[data-act=drugs]\'); if(d) d.click(); } }'); B.click('[data-act=start][data-id=moa]'); B.wait_for_timeout(200)
     ok(B.inner_text('#drug')==curA and '2 of 26' in B.inner_text('#barTxt'),'B: resumes on the same card as A')
     answer(B); curB=B.inner_text('#drug'); B.wait_for_timeout(1500)
     # A is still sitting on the drill screen: switching back catches up
@@ -44,14 +44,14 @@ try:
     A.fill('#ans','Pancreatic hormone'); A.dispatch_event('#ans','input'); A.wait_for_timeout(1500)
     show(B); ok(B.input_value('#ans')=='Pancreatic hormone','B: half-typed answer from A shows up')
     # progress parts: A toggles a setting, B (stale) finishes a different thing -> both kept
-    A.click('[data-act=home]'); A.wait_for_timeout(200); A.click('#auto'); A.wait_for_timeout(1500)
-    B.click('[data-act=home]'); B.wait_for_timeout(200)
+    A.evaluate("()=>{ for(let n=0;n<5&&!document.querySelector('.tab-row');n++){ const h=document.querySelector('[data-act=home]')||document.querySelector('.back'); if(!h) break; h.click(); } }"); A.wait_for_timeout(200); A.click('#auto'); A.wait_for_timeout(1500)
+    B.evaluate("()=>{ for(let n=0;n<5&&!document.querySelector('.tab-row');n++){ const h=document.querySelector('[data-act=home]')||document.querySelector('.back'); if(!h) break; h.click(); } }"); B.wait_for_timeout(200)
     B.evaluate("()=>{}")
-    B.click('[data-act=start][data-id=class]'); B.wait_for_timeout(200); B.fill('#ans','wrong'); B.keyboard.press('Enter'); B.wait_for_timeout(1600)
+    B.evaluate('()=>{ if(!document.querySelector("[data-act=start][data-id=class]")){ const d=document.querySelector(\'[data-act=drugs]\'); if(d) d.click(); } }'); B.click('[data-act=start][data-id=class]'); B.wait_for_timeout(200); B.fill('#ans','wrong'); B.keyboard.press('Enter'); B.wait_for_timeout(1600)
     d=json.loads(DB['users/U'])
     ok(d['settings']['auto']==True and 'class' in d['runs'] and d['progress'].get('class',{}).get('strikes',0)>=0 and d['runs']['moa']['cleared'].__len__()==3,'B saving later kept A\'s setting change and the moa run')
     # restart on B ends the moa run; A (on home) sees it gone after switching back
-    B.click('[data-act=home]'); B.wait_for_timeout(200); B.click('[data-act=start][data-id=moa]'); B.wait_for_timeout(200)
+    B.evaluate("()=>{ for(let n=0;n<5&&!document.querySelector('.tab-row');n++){ const h=document.querySelector('[data-act=home]')||document.querySelector('.back'); if(!h) break; h.click(); } }"); B.wait_for_timeout(200); B.evaluate('()=>{ if(!document.querySelector("[data-act=start][data-id=moa]")){ const d=document.querySelector(\'[data-act=drugs]\'); if(d) d.click(); } }'); B.click('[data-act=start][data-id=moa]'); B.wait_for_timeout(200)
     B.click('#restartBtn'); B.wait_for_timeout(80); B.click('#restartBtn'); B.wait_for_timeout(1600)
     show(A); ok('3/26' not in A.inner_text('#app'),'A: restarted run on B is not resurrected on A')
     ok(not A.errs and not B.errs,'no errors '+str(A.errs+B.errs))

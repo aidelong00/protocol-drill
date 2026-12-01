@@ -4,7 +4,7 @@ with sync_playwright() as p:
     ctx=b.new_context(viewport={'width':390,'height':900},device_scale_factor=2); pg=ctx.new_page(); errs=[]; pg.on('pageerror',lambda e: errs.append(str(e)))
     pg.goto('file:///home/claude/protocol-drill/index.html'); pg.wait_for_timeout(300)
     pg.evaluate("()=>{ localStorage.clear(); localStorage.setItem('pdrill:v1',JSON.stringify({settings:{mode:'keys',auto:false,v:3,live:false,prot:true},progress:{},custom:[],mnem:{},mnemLast:{},updatedAt:Date.now()})); }")
-    pg.reload(); pg.wait_for_timeout(200); pg.click('[data-act=start][data-id=ind]'); pg.wait_for_timeout(150)
+    pg.reload(); pg.wait_for_timeout(200); pg.evaluate('()=>{ if(!document.querySelector("[data-act=start][data-id=ind]")){ const d=document.querySelector(\'[data-act=drugs]\'); if(d) d.click(); } }'); pg.click('[data-act=start][data-id=ind]'); pg.wait_for_timeout(150)
     pg.click('#reveal'); pg.wait_for_timeout(150)
     A=pg.inner_text('.fb-ans'); P=pg.inner_text('.fb-prot').replace('Protocols:','').strip()
     pg.fill('#ans',A); pg.keyboard.press('Enter'); pg.wait_for_timeout(500)

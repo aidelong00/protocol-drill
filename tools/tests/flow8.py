@@ -9,7 +9,7 @@ with sync_playwright() as p:
     pg = b.new_page(viewport={'width':390,'height':900})
     errs=[]; pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.goto('file:///home/claude/protocol-drill/index.html'); pg.wait_for_timeout(300)
-    pg.click('[data-act=cards]'); pg.fill('#cardSearch','tranex'); pg.click('#cardList [data-act=start]'); pg.wait_for_timeout(150)
+    pg.evaluate('()=>{ if(!document.querySelector("[data-act=cards]")){ const d=document.querySelector(\'[data-act=drugs]\'); if(d) d.click(); } }'); pg.click('[data-act=cards]'); pg.fill('#cardSearch','tranex'); pg.click('#cardList [data-act=start]'); pg.wait_for_timeout(150)
     for i,a in enumerate(answers):
         sec=pg.inner_text('#ask')
         pg.fill('#ans',a)
@@ -18,6 +18,6 @@ with sync_playwright() as p:
         print(f'{sec:34} -> {pg.inner_text(".fb-head")} | {pg.inner_text("#barTxt")}')
         pg.click('#go'); pg.wait_for_timeout(150)
     print('results:', pg.inner_text('.h-res'), '| stamp:', pg.is_visible('.stamp'))
-    pg.click('[data-act=cards]'); pg.fill('#cardSearch','tranex'); pg.wait_for_timeout(80)
+    pg.evaluate('()=>{ if(!document.querySelector("[data-act=cards]")){ const d=document.querySelector(\'[data-act=drugs]\'); if(d) d.click(); } }'); pg.click('[data-act=cards]'); pg.fill('#cardSearch','tranex'); pg.wait_for_timeout(80)
     print('list row:', pg.inner_text('#cardList .row-meta'))
     print('errors:', errs); b.close()

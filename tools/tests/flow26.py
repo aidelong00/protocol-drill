@@ -8,7 +8,7 @@ with sync_playwright() as p:
     pg=b.new_page(viewport={'width':390,'height':1000},device_scale_factor=2); errs=[]; pg.on('pageerror',lambda e: errs.append(str(e)+' '+str(e.stack)[:600]))
     pg.goto('file:///home/claude/protocol-drill/index.html'); pg.wait_for_timeout(300)
     pg.evaluate("()=>{ localStorage.clear(); localStorage.setItem('pdrill:v1',JSON.stringify({settings:{mode:'keys',auto:false,v:3,live:false,prot:true},progress:{},custom:[],mnem:{},mnemLast:{},updatedAt:Date.now()})); }")
-    pg.reload(); pg.wait_for_timeout(200); pg.click('[data-act=start][data-id=moa]'); pg.wait_for_timeout(200)
+    pg.reload(); pg.wait_for_timeout(200); pg.evaluate('()=>{ if(!document.querySelector("[data-act=start][data-id=moa]")){ const d=document.querySelector(\'[data-act=drugs]\'); if(d) d.click(); } }'); pg.click('[data-act=start][data-id=moa]'); pg.wait_for_timeout(200)
     for attempt in range(30):
         d=pg.inner_text('#drug'); A=json.loads('"'+next(v for k,v in MOA.items() if k.upper()==d.upper())+'"')
         W=A.split(); idx=[i for i,w in enumerate(W) if re.fullmatch(r'[A-Za-z]{6,}',w)]

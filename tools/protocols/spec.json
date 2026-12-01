@@ -1,0 +1,1019 @@
+{
+"hdr": {
+"main": 0,
+"cont": 62,
+"box": 0,
+"rows": 70
+},
+"protocols": [
+{
+"id": "s-120-abdominal-discomfort-gi-gu-non-traumatic",
+"num": "S-120",
+"title": "Abdominal Discomfort / GI / GU (Non-Traumatic)",
+"grp": "a",
+"pages": [
+{
+"p": 75,
+"kind": "main"
+}
+]
+},
+{
+"id": "s-121-airway-obstruction",
+"num": "S-121",
+"title": "Airway Obstruction",
+"grp": "a",
+"pages": [
+{
+"p": 76,
+"kind": "main"
+}
+]
+},
+{
+"id": "s-122-allergic-reaction-anaphylaxis",
+"num": "S-122",
+"title": "Allergic Reaction / Anaphylaxis",
+"grp": "a",
+"pages": [
+{
+"p": 77,
+"kind": "main"
+}
+]
+},
+{
+"id": "s-123-altered-neurologic-function-non-traumatic",
+"num": "S-123",
+"title": "Altered Neurologic Function (Non-Traumatic)",
+"grp": "a",
+"pages": [
+{
+"p": 78,
+"kind": "main"
+}
+]
+},
+{
+"id": "s-124-burns",
+"num": "S-124",
+"title": "Burns",
+"grp": "a",
+"pages": [
+{
+"p": 79,
+"kind": "main"
+}
+]
+},
+{
+"id": "s-126-discomfort-pain-of-suspected-cardiac-origin",
+"num": "S-126",
+"title": "Discomfort / Pain of Suspected Cardiac Origin",
+"grp": "a",
+"pages": [
+{
+"p": 80,
+"kind": "main"
+}
+]
+},
+{
+"id": "s-127-cpr-arrhythmias",
+"num": "S-127",
+"title": "CPR / Arrhythmias",
+"grp": "a",
+"pages": [
+{
+"p": 81,
+"kind": "main"
+}
+]
+},
+{
+"id": "s-127-unstable-bradycardia",
+"num": "S-127",
+"title": "Unstable Bradycardia",
+"grp": "a",
+"pages": [
+{
+"p": 82,
+"kind": "box"
+}
+]
+},
+{
+"id": "s-127-supraventricular-tachycardia",
+"num": "S-127",
+"title": "Supraventricular Tachycardia",
+"grp": "a",
+"pages": [
+{
+"p": 83,
+"kind": "box"
+}
+]
+},
+{
+"id": "s-127-atrial-fibrillation-flutter",
+"num": "S-127",
+"title": "Atrial Fibrillation / Flutter",
+"grp": "a",
+"pages": [
+{
+"p": 84,
+"kind": "box"
+}
+]
+},
+{
+"id": "s-127-ventricular-tachycardia",
+"num": "S-127",
+"title": "Ventricular Tachycardia",
+"grp": "a",
+"pages": [
+{
+"p": 85,
+"kind": "box"
+}
+]
+},
+{
+"id": "s-127-ventricular-fibrillation-pulseless-vt",
+"num": "S-127",
+"title": "Ventricular Fibrillation / Pulseless VT",
+"grp": "a",
+"pages": [
+{
+"p": 86,
+"kind": "box"
+}
+]
+},
+{
+"id": "s-127-pulseless-electrical-activity",
+"num": "S-127",
+"title": "Pulseless Electrical Activity",
+"grp": "a",
+"pages": [
+{
+"p": 87,
+"kind": "box"
+}
+]
+},
+{
+"id": "s-127-asystole-termination-of-resuscitation",
+"num": "S-127",
+"title": "Asystole / Termination of Resuscitation",
+"grp": "a",
+"pages": [
+{
+"p": 88,
+"kind": "box"
+}
+]
+},
+{
+"id": "s-127-return-of-spontaneous-circulation",
+"num": "S-127",
+"title": "Return of Spontaneous Circulation",
+"grp": "a",
+"pages": [
+{
+"p": 89,
+"kind": "box"
+}
+]
+},
+{
+"id": "s-127-adjunct-cardiac-devices",
+"num": "S-127",
+"title": "Adjunct Cardiac Devices",
+"grp": "a",
+"pages": [
+{
+"p": 90,
+"kind": "box"
+}
+]
+},
+{
+"id": "s-127-extracorporeal-cardiopulmonary-resuscitation-ecpr-criteria",
+"num": "S-127",
+"title": "Extracorporeal Cardiopulmonary Resuscitation (ECPR) Criteria",
+"grp": "a",
+"pages": [
+{
+"p": 91,
+"kind": "box"
+}
+]
+},
+{
+"id": "s-129-envenomation-injuries",
+"num": "S-129",
+"title": "Envenomation Injuries",
+"grp": "a",
+"pages": [
+{
+"p": 93,
+"kind": "main"
+}
+]
+},
+{
+"id": "s-130-environmental-exposure",
+"num": "S-130",
+"title": "Environmental Exposure",
+"grp": "a",
+"pages": [
+{
+"p": 94,
+"kind": "main"
+}
+]
+},
+{
+"id": "s-131-hemodialysis-patient",
+"num": "S-131",
+"title": "Hemodialysis Patient",
+"grp": "a",
+"pages": [
+{
+"p": 95,
+"kind": "main"
+}
+]
+},
+{
+"id": "s-132-decompression-illness-diving-altitude-related-incidents",
+"num": "S-132",
+"title": "Decompression Illness / Diving / Altitude-Related Incidents",
+"grp": "a",
+"pages": [
+{
+"p": 96,
+"kind": "main"
+}
+]
+},
+{
+"id": "s-133-obstetrical-emergencies-newborn-deliveries",
+"num": "S-133",
+"title": "Obstetrical Emergencies / Newborn Deliveries",
+"grp": "a",
+"pages": [
+{
+"p": 97,
+"kind": "rows",
+"hdr": 140,
+"rows": [
+[
+[
+41,
+190,
+252,
+570
+],
+"Predelivery",
+"BLS"
+],
+[
+[
+252,
+190,
+572,
+570
+],
+"Predelivery",
+"ALS"
+],
+[
+[
+41,
+608,
+572,
+682
+],
+"Delivery",
+"BLS and ALS"
+]
+],
+"excl": [
+[
+41,
+146,
+572,
+190
+],
+[
+41,
+570,
+572,
+608
+]
+]
+},
+{
+"p": 98,
+"kind": "rows",
+"hdr": 70,
+"rows": [
+[
+[
+41,
+75,
+572,
+399
+],
+"Delivery",
+"BLS and ALS"
+],
+[
+[
+41,
+442,
+252,
+666
+],
+"Mother Post-Delivery",
+"BLS"
+],
+[
+[
+252,
+442,
+572,
+666
+],
+"Mother Post-Delivery",
+"ALS"
+]
+],
+"excl": [
+[
+41,
+399,
+572,
+442
+]
+]
+},
+{
+"p": 99,
+"kind": "rows",
+"hdr": 70,
+"rows": [
+[
+[
+41,
+99,
+572,
+655
+],
+"Neonatal Post-Delivery",
+"BLS and ALS"
+]
+],
+"excl": [
+[
+41,
+75,
+572,
+99
+],
+[
+398,
+250,
+570,
+442
+]
+]
+}
+]
+},
+{
+"id": "s-134-poisoning-overdose",
+"num": "S-134",
+"title": "Poisoning / Overdose",
+"grp": "a",
+"pages": [
+{
+"p": 100,
+"kind": "main"
+},
+{
+"p": 101,
+"kind": "cont"
+}
+]
+},
+{
+"id": "s-135-existing-devices-and-medications",
+"num": "S-135",
+"title": "Existing Devices and Medications",
+"grp": "a",
+"pages": [
+{
+"p": 102,
+"kind": "main"
+}
+]
+},
+{
+"id": "s-136-respiratory-distress",
+"num": "S-136",
+"title": "Respiratory Distress",
+"grp": "a",
+"pages": [
+{
+"p": 103,
+"kind": "main"
+}
+]
+},
+{
+"id": "s-138-shock",
+"num": "S-138",
+"title": "Shock",
+"grp": "a",
+"pages": [
+{
+"p": 104,
+"kind": "main"
+}
+]
+},
+{
+"id": "s-139-trauma",
+"num": "S-139",
+"title": "Trauma",
+"grp": "a",
+"pages": [
+{
+"p": 105,
+"kind": "main"
+},
+{
+"p": 106,
+"kind": "cont"
+}
+]
+},
+{
+"id": "s-141-pain-management",
+"num": "S-141",
+"title": "Pain Management",
+"grp": "a",
+"pages": [
+{
+"p": 108,
+"kind": "main"
+},
+{
+"p": 109,
+"kind": "cont"
+}
+]
+},
+{
+"id": "s-142-psychiatric-behavioral-emergencies",
+"num": "S-142",
+"title": "Psychiatric / Behavioral Emergencies",
+"grp": "a",
+"pages": [
+{
+"p": 110,
+"kind": "main"
+}
+]
+},
+{
+"id": "s-143-sepsis",
+"num": "S-143",
+"title": "Sepsis",
+"grp": "a",
+"pages": [
+{
+"p": 111,
+"kind": "main"
+}
+]
+},
+{
+"id": "s-144-stroke-and-transient-ischemic-attack",
+"num": "S-144",
+"title": "Stroke and Transient Ischemic Attack",
+"grp": "a",
+"pages": [
+{
+"p": 112,
+"kind": "main"
+}
+]
+},
+{
+"id": "s-145-opioid-withdrawal-opioid-use-disorder",
+"num": "S-145",
+"title": "Opioid Withdrawal / Opioid Use Disorder",
+"grp": "a",
+"pages": [
+{
+"p": 114,
+"kind": "main"
+}
+]
+},
+{
+"id": "s-150-chempack-deployment-and-autoinjector-use",
+"num": "S-150",
+"title": "CHEMPACK Deployment and Autoinjector Use",
+"grp": "a",
+"pages": [
+{
+"p": 118,
+"kind": "main"
+},
+{
+"p": 119,
+"kind": "cont",
+"excl": [
+[
+226,
+74,
+560,
+201
+],
+[
+226,
+291,
+560,
+418
+],
+[
+226,
+483,
+560,
+611
+]
+]
+}
+]
+},
+{
+"id": "s-160-airway-obstruction",
+"num": "S-160",
+"title": "Airway Obstruction",
+"grp": "p",
+"pages": [
+{
+"p": 120,
+"kind": "main"
+}
+]
+},
+{
+"id": "s-161-altered-neurologic-function-non-traumatic",
+"num": "S-161",
+"title": "Altered Neurologic Function (Non-Traumatic)",
+"grp": "p",
+"pages": [
+{
+"p": 121,
+"kind": "main"
+}
+]
+},
+{
+"id": "s-162-allergic-reaction-anaphylaxis",
+"num": "S-162",
+"title": "Allergic Reaction / Anaphylaxis",
+"grp": "p",
+"pages": [
+{
+"p": 122,
+"kind": "main"
+},
+{
+"p": 123,
+"kind": "rows",
+"rows": [
+[
+[
+36,
+63,
+268,
+111
+],
+"",
+"BLS"
+],
+[
+[
+268,
+63,
+576,
+111
+],
+"",
+"ALS"
+]
+],
+"hdr": 60
+}
+]
+},
+{
+"id": "s-163-cpr-arrhythmias",
+"num": "S-163",
+"title": "CPR / Arrhythmias",
+"grp": "p",
+"pages": [
+{
+"p": 124,
+"kind": "main"
+}
+]
+},
+{
+"id": "s-163-unstable-bradycardia",
+"num": "S-163",
+"title": "Unstable Bradycardia",
+"grp": "p",
+"pages": [
+{
+"p": 125,
+"kind": "box"
+}
+]
+},
+{
+"id": "s-163-supraventricular-tachycardia",
+"num": "S-163",
+"title": "Supraventricular Tachycardia",
+"grp": "p",
+"pages": [
+{
+"p": 126,
+"kind": "box"
+}
+]
+},
+{
+"id": "s-163-ventricular-tachycardia",
+"num": "S-163",
+"title": "Ventricular Tachycardia",
+"grp": "p",
+"pages": [
+{
+"p": 127,
+"kind": "box"
+}
+]
+},
+{
+"id": "s-163-ventricular-fibrillation-pulseless-vt",
+"num": "S-163",
+"title": "Ventricular Fibrillation / Pulseless VT",
+"grp": "p",
+"pages": [
+{
+"p": 128,
+"kind": "box"
+}
+]
+},
+{
+"id": "s-163-pulseless-electrical-activity-asystole",
+"num": "S-163",
+"title": "Pulseless Electrical Activity / Asystole",
+"grp": "p",
+"pages": [
+{
+"p": 129,
+"kind": "box"
+}
+]
+},
+{
+"id": "s-163-return-of-spontaneous-circulation",
+"num": "S-163",
+"title": "Return of Spontaneous Circulation",
+"grp": "p",
+"pages": [
+{
+"p": 130,
+"kind": "box"
+}
+]
+},
+{
+"id": "s-163-adjunct-cardiac-devices",
+"num": "S-163",
+"title": "Adjunct Cardiac Devices",
+"grp": "p",
+"pages": [
+{
+"p": 131,
+"kind": "box"
+}
+]
+},
+{
+"id": "s-164-envenomation-injuries",
+"num": "S-164",
+"title": "Envenomation Injuries",
+"grp": "p",
+"pages": [
+{
+"p": 132,
+"kind": "main"
+}
+]
+},
+{
+"id": "s-165-poisoning-overdose",
+"num": "S-165",
+"title": "Poisoning / Overdose",
+"grp": "p",
+"pages": [
+{
+"p": 133,
+"kind": "main"
+}
+]
+},
+{
+"id": "s-166-obstetrical-emergencies-newborn-deliveries",
+"num": "S-166",
+"title": "Obstetrical Emergencies / Newborn Deliveries",
+"grp": "p",
+"pages": [
+{
+"p": 134,
+"kind": "rows",
+"hdr": 140,
+"rows": [
+[
+[
+41,
+190,
+252,
+570
+],
+"Predelivery",
+"BLS"
+],
+[
+[
+252,
+190,
+572,
+570
+],
+"Predelivery",
+"ALS"
+],
+[
+[
+41,
+608,
+572,
+682
+],
+"Delivery",
+"BLS and ALS"
+]
+],
+"excl": [
+[
+41,
+146,
+572,
+190
+],
+[
+41,
+570,
+572,
+608
+]
+]
+},
+{
+"p": 135,
+"kind": "rows",
+"hdr": 70,
+"rows": [
+[
+[
+41,
+75,
+572,
+399
+],
+"Delivery",
+"BLS and ALS"
+],
+[
+[
+41,
+442,
+252,
+666
+],
+"Mother Post-Delivery",
+"BLS"
+],
+[
+[
+252,
+442,
+572,
+666
+],
+"Mother Post-Delivery",
+"ALS"
+]
+],
+"excl": [
+[
+41,
+399,
+572,
+442
+]
+]
+},
+{
+"p": 136,
+"kind": "rows",
+"hdr": 70,
+"rows": [
+[
+[
+41,
+99,
+572,
+655
+],
+"Neonatal Post-Delivery",
+"BLS and ALS"
+]
+],
+"excl": [
+[
+41,
+75,
+572,
+99
+],
+[
+398,
+250,
+570,
+442
+]
+]
+}
+]
+},
+{
+"id": "s-167-respiratory-distress",
+"num": "S-167",
+"title": "Respiratory Distress",
+"grp": "p",
+"pages": [
+{
+"p": 141,
+"kind": "main"
+}
+]
+},
+{
+"id": "s-168-shock",
+"num": "S-168",
+"title": "Shock",
+"grp": "p",
+"pages": [
+{
+"p": 142,
+"kind": "main"
+}
+]
+},
+{
+"id": "s-169-trauma",
+"num": "S-169",
+"title": "Trauma",
+"grp": "p",
+"pages": [
+{
+"p": 143,
+"kind": "main"
+},
+{
+"p": 144,
+"kind": "cont"
+}
+]
+},
+{
+"id": "s-170-burns",
+"num": "S-170",
+"title": "Burns",
+"grp": "p",
+"pages": [
+{
+"p": 146,
+"kind": "main"
+}
+]
+},
+{
+"id": "s-172-brue-brief-resolved-unexplained-event",
+"num": "S-172",
+"title": "BRUE (Brief, Resolved, Unexplained Event)",
+"grp": "p",
+"pages": [
+{
+"p": 147,
+"kind": "main"
+}
+]
+},
+{
+"id": "s-173-pain-management",
+"num": "S-173",
+"title": "Pain Management",
+"grp": "p",
+"pages": [
+{
+"p": 148,
+"kind": "main"
+}
+]
+},
+{
+"id": "s-174-abdominal-discomfort-gi-gu-non-traumatic",
+"num": "S-174",
+"title": "Abdominal Discomfort / GI / GU (Non-Traumatic)",
+"grp": "p",
+"pages": [
+{
+"p": 149,
+"kind": "main"
+}
+]
+},
+{
+"id": "s-175-psychiatric-behavioral-emergencies",
+"num": "S-175",
+"title": "Psychiatric / Behavioral Emergencies",
+"grp": "p",
+"pages": [
+{
+"p": 150,
+"kind": "main"
+}
+]
+},
+{
+"id": "s-176-environmental-exposure",
+"num": "S-176",
+"title": "Environmental Exposure",
+"grp": "p",
+"pages": [
+{
+"p": 151,
+"kind": "main"
+}
+]
+},
+{
+"id": "s-177-sepsis",
+"num": "S-177",
+"title": "Sepsis",
+"grp": "p",
+"pages": [
+{
+"p": 152,
+"kind": "main"
+}
+]
+},
+{
+"id": "s-178-existing-devices-and-medications",
+"num": "S-178",
+"title": "Existing Devices and Medications",
+"grp": "p",
+"pages": [
+{
+"p": 153,
+"kind": "main"
+}
+]
+}
+]
+}

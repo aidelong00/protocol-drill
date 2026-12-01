@@ -12,7 +12,7 @@ with sync_playwright() as p:
     rows=pg.locator('.list').nth(1).locator('.row-meta').all_inner_texts()
     print('home:', [r.replace('\n',' ') for r in rows[:3]], '| gold icons:', pg.locator('.dc-icon.gold').count())
     # two misses on the mastered MOA deck
-    pg.click('[data-act=start][data-id=moa]'); pg.wait_for_timeout(120)
+    pg.evaluate('()=>{ if(!document.querySelector("[data-act=start][data-id=moa]")){ const d=document.querySelector(\'[data-act=drugs]\'); if(d) d.click(); } }'); pg.click('[data-act=start][data-id=moa]'); pg.wait_for_timeout(120)
     for i in range(2):
         pg.click('#reveal'); pg.wait_for_timeout(80)
         pg.fill('#ans', pg.inner_text('.fb-ans')); pg.keyboard.press('Enter'); pg.wait_for_timeout(450)

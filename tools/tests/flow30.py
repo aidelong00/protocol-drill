@@ -9,7 +9,7 @@ with sync_playwright() as p:
     def open_card(name,live):
         pg.goto('file:///home/claude/protocol-drill/index.html'); pg.wait_for_timeout(200)
         pg.evaluate("l=>{ localStorage.clear(); localStorage.setItem('pdrill:v1',JSON.stringify({settings:{mode:'keys',auto:false,v:3,live:l,prot:true},progress:{},custom:[],mnem:{},mnemLast:{},updatedAt:Date.now()})); }",live)
-        pg.reload(); pg.wait_for_timeout(200); pg.click('[data-act=start][data-id=moa]'); pg.wait_for_timeout(150)
+        pg.reload(); pg.wait_for_timeout(200); pg.evaluate('()=>{ if(!document.querySelector("[data-act=start][data-id=moa]")){ const d=document.querySelector(\'[data-act=drugs]\'); if(d) d.click(); } }'); pg.click('[data-act=start][data-id=moa]'); pg.wait_for_timeout(150)
         for _ in range(60):
             if pg.inner_text('#drug').upper()==name.upper(): return
             d=pg.inner_text('#drug'); a=json.loads('"'+next((v for k,v in MOA.items() if k.upper()==d.upper() or k.upper().startswith(d.upper()+' (')),'x')+'"')

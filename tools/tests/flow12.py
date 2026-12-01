@@ -9,7 +9,7 @@ with sync_playwright() as p:
     pg.evaluate("()=>localStorage.clear()"); pg.reload(); pg.wait_for_timeout(300)
     head=lambda: pg.inner_text('.fb-head') if pg.query_selector('.fb-head') else '-'
     # Drug card: miss the mechanism, retype, then the redo from memory
-    pg.click('[data-act=cards]'); pg.fill('#cardSearch','aspirin'); pg.wait_for_timeout(80); pg.click('#cardList [data-act=start]'); pg.wait_for_timeout(150)
+    pg.evaluate('()=>{ if(!document.querySelector("[data-act=cards]")){ const d=document.querySelector(\'[data-act=drugs]\'); if(d) d.click(); } }'); pg.click('[data-act=cards]'); pg.fill('#cardSearch','aspirin'); pg.wait_for_timeout(80); pg.click('#cardList [data-act=start]'); pg.wait_for_timeout(150)
     pg.fill('#ans','Antiplatelet agent, NSAID'); pg.keyboard.press('Enter'); pg.wait_for_timeout(200)
     print('class "NSAID" only ->', head()); pg.click('#go'); pg.wait_for_timeout(200)
     print('S2:', pg.inner_text('#ask'), '| next word visible:', pg.is_visible('#nwBtn'))
@@ -25,7 +25,7 @@ with sync_playwright() as p:
     pg.fill('#ans','Inhibits platelet aggregation and inhibits synthesis of prostaglandin by cyclooxygenase; has analgesic and antipyretic effects.'); pg.keyboard.press('Enter'); pg.wait_for_timeout(200)
     print('  swapped + effects ->', head())
     # Regular deck: live stop, then retype from memory
-    pg.goto('file:///home/claude/protocol-drill/index.html'); pg.wait_for_timeout(300); pg.click('[data-act=start][data-id=moa]'); pg.wait_for_timeout(150)
+    pg.goto('file:///home/claude/protocol-drill/index.html'); pg.wait_for_timeout(300); pg.evaluate('()=>{ if(!document.querySelector("[data-act=start][data-id=moa]")){ const d=document.querySelector(\'[data-act=drugs]\'); if(d) d.click(); } }'); pg.click('[data-act=start][data-id=moa]'); pg.wait_for_timeout(150)
     pg.click('label.switch-row:has(#liveSwitch)'); pg.wait_for_timeout(60)
     d=pg.inner_text('#drug'); full=[c[1] for c in C['moa'] if c[0].split(' (')[0].upper()==d][0]
     words=full.split(' '); t=''

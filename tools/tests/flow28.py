@@ -11,7 +11,7 @@ with sync_playwright() as p:
         pg.evaluate("w=>{ localStorage.clear(); localStorage.setItem('pdrill:v1',JSON.stringify({settings:{mode:'keys',auto:false,v:3,live:true,prot:true,warnMiss:w},progress:{},custom:[],mnem:{},mnemLast:{},updatedAt:Date.now()})); }",warnMiss)
         pg.reload(); pg.wait_for_timeout(200)
         lab=pg.inner_text('.set-card'); 
-        pg.click('[data-act=start][data-id=moa]'); pg.wait_for_timeout(200)
+        pg.evaluate('()=>{ if(!document.querySelector("[data-act=start][data-id=moa]")){ const d=document.querySelector(\'[data-act=drugs]\'); if(d) d.click(); } }'); pg.click('[data-act=start][data-id=moa]'); pg.wait_for_timeout(200)
         for _ in range(20):
             d=pg.inner_text('#drug'); hit=[v for k,v in MOA.items() if k.upper()==d.upper()]
             if hit: break
@@ -33,5 +33,5 @@ with sync_playwright() as p:
     # flip it from the drill screen
     pg.click('label:has(#warnMissSwitch)'); pg.wait_for_timeout(100)
     ok(pg.evaluate("JSON.parse(localStorage.getItem('pdrill:v1')).settings.warnMiss")==False,'drill switch turns it off')
-    pg.click('[data-act=home]'); pg.wait_for_timeout(150); ok(not pg.is_checked('#warnMissHome'),'home switch matches')
+    pg.evaluate("()=>{ for(let n=0;n<5&&!document.querySelector('.tab-row');n++){ const h=document.querySelector('[data-act=home]')||document.querySelector('.back'); if(!h) break; h.click(); } }"); pg.wait_for_timeout(150); ok(not pg.is_checked('#warnMissHome'),'home switch matches')
     print('errors:',errs); b.close()
