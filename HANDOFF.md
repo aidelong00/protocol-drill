@@ -31,7 +31,7 @@ Sections 0–3 are the procedure; 4–5 are the reference you'll need while chan
 
 | Thing | Where |
 |---|---|
-| Claude version (artifact) | slug `b4eff82c-d9f9-4038-a0e1-5061c9accc87`, https://claude.ai/artifact/PLtae1h23avPqFDEyhwaHL, title "Protocol Drill", shared **public** (publishing needs `shared_live:'public'` and `artifact_title:'Protocol Drill'`). Live version at last update: `1796150264-242f`. |
+| Claude version (artifact) | slug `b4eff82c-d9f9-4038-a0e1-5061c9accc87`, https://claude.ai/artifact/PLtae1h23avPqFDEyhwaHL, title "Protocol Drill", shared **public** (publishing needs `shared_live:'public'` and `artifact_title:'Protocol Drill'`). Live version at last update: `1796154192-a523`. |
 | Artifact capabilities | `db` rules `[{path:"",read:"admin",write:"admin"},{path:"data/users/{self}",read:"interact",write:"interact"}]`, plus `user`. Each person's progress is the doc `data/users/<id>/state`. **Platform rule:** link viewers are "Viewers" and can never write the db, whatever the rules say (the tool also refuses to loosen rules on a public artifact). That's why the website exists. |
 | Website | https://aidelong00.github.io/protocol-drill/ (GitHub Pages, branch `main`, root). Repo **aidelong00/protocol-drill** (public). The Claude GitHub App is installed on the account, so `add_repo` with `access:"push"` works. |
 | Repo layout | `index.html` (built site), `config.js` (Firebase web config, public by design), `firebase.js` (bundled Firebase SDK: app, auth, firestore/lite), `manifest.webmanifest`, icons, `.nojekyll`, **`src/index.html` (the app source, same file as the artifact)**, `tools/` (build-web.py, fb-entry.js, setup.sh, run-tests.sh, tests/), this file. |
@@ -39,11 +39,12 @@ Sections 0–3 are the procedure; 4–5 are the reference you'll need while chan
 
 The Claude version and the website are separate apps with separate progress (Claude account vs. Google account).
 
-**2026-12-01 note:** the Treatment Protocols update is live on the Claude version (`1796150264-242f`) and committed
-as `f87f44f` ("Treatment Protocols tab…"), but on that date `add_repo` with push access was blocked, so the push may
-not have happened. If the repo's latest commit is older than that, the website and the repo copy of the tests are
-behind: restore the source from the live artifact (step 3), redo the test updates described in section 6, and
-rebuild/publish the website.
+**Two chats work on this app.** On 2026-12-01 another chat in this project published a "Learned in class" tab
+(see the project doc `claude/protocol-drill-learned-in-class.md`) while this one was working. Before publishing,
+always `get_artifact`: if the live version isn't the one you started from, download it with
+`read_file(paths:['index.html'])` (it saves to a local file), diff it against your base, re-apply your patch on top,
+re-test, and publish over the live version. Never publish your old copy over someone else's version. The website
+repo gets the same merged file.
 
 ## 2. Start-of-session setup
 
@@ -53,7 +54,7 @@ rebuild/publish the website.
 2. `bash /home/claude/gh-site/tools/setup.sh`. This recreates `/home/claude/protocol-drill/index.html` (source),
    `/home/claude/web/` (build script and site files), `/home/claude/tests/` and `/home/claude/packet/cards.json`
    (test fixture). The tests and build script use these absolute paths.
-3. Check that the source is current: `get_artifact` on the slug. If the live version isn't `1796150264-242f`, or
+3. Check that the source is current: `get_artifact` on the slug. If the live version isn't `1796154192-a523`, or
    isn't the one noted in the latest commit message, `read_artifact` it and save that HTML as the source
    (`/home/claude/protocol-drill/index.html` and `src/index.html`).
 4. Baseline: `bash /home/claude/gh-site/tools/run-tests.sh` (`node` argument = grading suites only, a few minutes;
