@@ -1711,11 +1711,23 @@ const CLASS_LEARNED=[
  ["2027-03-03",["proto:s-163-pulseless-electrical-activity-asystole"]],
  ["2027-03-08",["card:Midazolam", "proto:s-143-sepsis"]],
 ];
+/* Every class day (Mon/Wed, plus Tue Oct 13). The quiz on a class day covers what was reviewed at the previous class. */
+const CLASS_DAYS=["2026-08-19", "2026-08-24", "2026-08-26", "2026-08-31", "2026-09-02", "2026-09-09", "2026-09-14", "2026-09-16", "2026-09-21", "2026-09-23", "2026-09-28", "2026-09-30", "2026-10-05", "2026-10-07", "2026-10-12", "2026-10-13", "2026-10-19", "2026-10-21", "2026-10-26", "2026-10-28", "2026-11-02", "2026-11-04", "2026-11-09", "2026-11-16", "2026-11-18", "2026-11-23", "2026-11-25", "2026-11-30", "2026-12-02", "2026-12-07", "2026-12-09", "2026-12-14", "2026-12-16", "2027-01-04", "2027-01-06", "2027-01-11", "2027-01-13", "2027-01-18", "2027-01-20", "2027-01-25", "2027-01-27", "2027-02-01", "2027-02-03", "2027-02-08", "2027-02-10", "2027-02-15", "2027-02-17", "2027-02-22", "2027-02-24", "2027-03-01", "2027-03-03", "2027-03-08", "2027-03-10", "2027-03-15"];
+// What's due at the next class: the first class day that hasn't ended its 5 pm review yet, and the items reviewed at the class before it.
+function upNext(now){
+  const t=now||new Date(), day=dayKey(t.getTime()), late=t.getHours()>=17;
+  const i=CLASS_DAYS.findIndex(d=>d>day||(d===day&&!late));
+  if(i<0) return null;
+  const prev=CLASS_DAYS[i-1], items=[];
+  CLASS_LEARNED.forEach(([d,ids])=>{ if(d===prev) ids.forEach(id=>{ if(deckById(id)) items.push({id,date:d}); }); });
+  return {date:CLASS_DAYS[i],items};
+}
 function learnedNow(now){
   const t=now||new Date(), day=dayKey(t.getTime()), late=t.getHours()>=17, out=[];
   CLASS_LEARNED.forEach(([d,ids])=>{ if(d<day||(d===day&&late)) ids.forEach(id=>{ if(deckById(id)) out.push({id,date:d}); }); });
   return out.reverse();
 }
+const fmtDay=d=>new Date(d+'T12:00:00').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
 const fmtLearned=d=>new Date(d+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'});
 // Where each screen's back button goes.
 function backFor(deck){
@@ -1957,22 +1969,25 @@ function learnedMeta(){
   if(!l.length) return 'Nothing yet';
   return `${nd} drug${nd===1?'':'s'} · ${np} protocol${np===1?'':'s'}`;
 }
-function learnedRow(x){
+function learnedRow(x,quiz){
   const d=deckById(x.id), isCard=x.id.startsWith('card:');
   const title=isCard?d.title:d.short, meta=isCard?`${d.items.length} sections`:`${PGRP[d.grp]} · ${d.num} · ${d.items.length} section${d.items.length===1?'':'s'}`;
   const icon=isCard?cardIcon(x.id.slice(5)):progIcon(d.id);
   return `<div class="row">
-    <button class="row-main row-icon" data-act="start" data-from="learned" data-id="${esc(d.id)}">${timerHTML(d.id)}${icon}<span class="row-text"><span class="row-title">${esc(title)}</span><span class="row-meta">${esc(meta)} · learned ${esc(fmtLearned(x.date))} ${status(d)}</span></span></button>
+    <button class="row-main row-icon" data-act="start" data-from="learned" data-id="${esc(d.id)}">${timerHTML(d.id)}${icon}<span class="row-text"><span class="row-title">${esc(title)}</span><span class="row-meta">${esc(meta)} · ${quiz?'quiz next class':'learned '+esc(fmtLearned(x.date))} ${status(d)}</span></span></button>
     <button class="row-side" data-act="study" data-from="learned" data-id="${esc(d.id)}" aria-label="Review ${esc(title)}">Review</button>
   </div>`;
 }
 function renderLearned(){
   const l=learnedNow(), drugs=l.filter(x=>x.id.startsWith('card:')), prots=l.filter(x=>!x.id.startsWith('card:'));
+  const un=upNext();
+  const upHTML=un?`<section><h2 class="sect">Up next · ${esc(fmtDay(un.date))}</h2><div class="list">${un.items.length?un.items.map(x=>learnedRow(x,true)).join(''):'<p class="empty">No drug or protocol quizzes at the next class.</p>'}</div></section>`:'';
   const sec=(h,arr,none)=>`<section><h2 class="sect">${h}</h2><div class="list">${arr.length?arr.map(learnedRow).join(''):`<p class="empty">${none}</p>`}</div></section>`;
   app.innerHTML=`
   <div class="topbar"><button class="back" data-act="home"><span class="chev" aria-hidden="true">‹</span>Home</button><div class="tb-right">Class 47</div></div>
   <h1 class="h-res">Learned in class</h1>
-  <p class="lede">Drugs and protocols your class has covered so far. New ones show up here after each Monday and Wednesday class. Tap one to drill every section in order.</p>
+  <p class="lede">Drugs and protocols your class has covered so far. New ones show up here after each Monday and Wednesday class. Tap one to drill every section in order. “Up next” is what your next class quizzes.</p>
+  ${upHTML}
   ${sec('Drugs',drugs,'No drugs covered yet.')}
   ${sec('Treatment Protocols',prots,'No protocols covered yet.')}`;
 }
