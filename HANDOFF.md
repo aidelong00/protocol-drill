@@ -8,7 +8,8 @@ Sections 0–3 are the procedure; 4–5 are the reference you'll need while chan
 ## 0. Who this is for and how to work with them
 
 - **The user:** a paramedic student studying San Diego County EMS (LEMSIS) protocols. Protocol Drill is their
-  typing drill for memorizing the **County of San Diego EMS P-115 Medication List (7/1/2026)** word for word.
+  typing drill for memorizing the **County of San Diego EMS P-115 Medication List (7/1/2026)** and (since
+  2026-12-01) the **adult and pediatric treatment protocols** from the 2026-27 packet, word for word.
   They use it mostly on their phone (Claude mobile app / phone browser), sometimes on a PC.
 - **Standing preferences (always apply):**
   - Double-check yourself before giving any dosing, protocol or medication-indication answer.
@@ -37,6 +38,12 @@ Sections 0–3 are the procedure; 4–5 are the reference you'll need while chan
 | Firebase | Project `protocol-drill-7743c` on the user's Google account. Google sign-in on. Authorized domain `aidelong00.github.io`. Firestore rules: `match /users/{uid} { allow read, write: if request.auth != null && request.auth.uid == uid; }`. Website progress = Firestore doc `users/<uid>`; signed out = this device only. You can't reach Firebase from the sandbox: the user changes the console. |
 
 The Claude version and the website are separate apps with separate progress (Claude account vs. Google account).
+
+**2026-12-01 note:** the Treatment Protocols update is live on the Claude version (`1796150264-242f`) and committed
+as `f87f44f` ("Treatment Protocols tab…"), but on that date `add_repo` with push access was blocked, so the push may
+not have happened. If the repo's latest commit is older than that, the website and the repo copy of the tests are
+behind: restore the source from the live artifact (step 3), redo the test updates described in section 6, and
+rebuild/publish the website.
 
 ## 2. Start-of-session setup
 
