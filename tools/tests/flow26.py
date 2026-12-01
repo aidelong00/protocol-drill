@@ -15,7 +15,7 @@ with sync_playwright() as p:
         if len(W)>=18 and len(idx)>=2 and idx[-1]-idx[0]>10: break
         pg.fill('#ans',A); pg.keyboard.press('Enter'); pg.wait_for_timeout(200); pg.click('#go'); pg.wait_for_timeout(200)
     W[idx[0]]='zebra'; W[idx[-1]]='giraffe'
-    print('attempts',attempt,'phase',pg.evaluate("JSON.parse(localStorage.getItem('pdrill:v1')).runs.moa.phase"),'go:',pg.inner_text('#go'))
+    print('attempts',attempt,'phase',pg.evaluate("(JSON.parse(localStorage.getItem('pdrill:v1')).runs.moa||{}).phase"),'go:',pg.inner_text('#go'))
     pg.fill('#ans',' '.join(W)); pg.click('#go'); pg.wait_for_timeout(300)
     print('fb:',pg.inner_text('#fb')[:200] if pg.query_selector('#fb') else None, '| typed:', pg.input_value('#ans')[:80], '| phase:', pg.evaluate("JSON.parse(localStorage.getItem('pdrill:v1')).runs.moa.phase"), '| card', d, '| errs', errs)
     head=pg.inner_text('.fb-head'); box=pg.inner_text('.fix .fix-text') if pg.query_selector('.fix .fix-text') else ''

@@ -260,6 +260,9 @@ rename anything it searches for, update the script.
   deck's progress, isn't saved, and never touches a run of the whole deck you have going (`run.one`; `saveRun`
   skips it, `adoptStore` ignores it). The result screen offers "Drill it again" / "Back to review". Correct answers
   still count toward the daily streak.
+- **Opening and backing out isn't progress:** a run nothing was done in (nothing cleared, missed, skipped or typed,
+  no hint) isn't saved (`untouched(r)`; `saveRun` and `startDeck` skip it), one that becomes untouched again (typed,
+  then erased) is dropped when you leave the drill, and the list never shows "In progress 0/x" for it.
 - **Typing is saved with the run** and comes back when you return, on any device. A revealed next word still fits it.
 - **Show next word:** uses the alignment that stays near your position. Words you typed out of order count as
   done. A wrong word at the end counts as your try at that spot. A half-typed word (no space yet) keeps showing that word.
@@ -321,6 +324,7 @@ rename anything it searches for, update the script.
   - 19: drafts. 20/21: retype fixes and protocols. 22: skip warn/stop. 23: streak and back button.
   - 25/26: one-step fix. 27: drug boxes. 28: warning switch. 29: Show answer. 30: cut-off (replays the user's
     Magnesium Sulfate typing). 31: Skip for now. 32: drill one thing from Review.
+    34: opening a deck and backing out leaves no "In progress 0/x".
 - **Sync:** `web1` (one device), `web3` (two devices), `art2dev` (Claude version, two devices), `migrate`
   (old run keys). `web2` takes screenshots.
 - `livecal.js` replays the Calcium Chloride skipped-words case.

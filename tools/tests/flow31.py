@@ -12,8 +12,8 @@ with sync_playwright() as p:
     run=lambda k='moa': pg.evaluate(f"JSON.parse(localStorage.getItem('pdrill:v1')).runs['{k}']")
     pg.evaluate('()=>{ if(!document.querySelector("[data-act=start][data-id=moa]")){ const d=document.querySelector(\'[data-act=drugs]\'); if(d) d.click(); } }'); pg.click('[data-act=start][data-id=moa]'); pg.wait_for_timeout(150)
     ok(pg.is_visible('#skipBtn'),'Skip for now shows on a fresh card')
-    first=pg.inner_text('#drug'); r0=run(); 
-    pg.fill('#ans','half typed'); pg.click('#skipBtn'); pg.wait_for_timeout(200)
+    first=pg.inner_text('#drug')
+    pg.fill('#ans','half typed'); pg.wait_for_timeout(100); r0=run(); pg.click('#skipBtn'); pg.wait_for_timeout(200)
     r1=run(); print('skipped',first,'-> now',pg.inner_text('#drug'),'| queue end:',r1['queue'][-1]==r0['cur'],'| misses',r1['misses'])
     ok(pg.inner_text('#drug')!=first and r1['queue'][-1]==r0['cur'] and r1['misses']==0 and pg.input_value('#ans')=='','skip: next card, skipped one at the end of the line, not a miss, box cleared')
     pg.screenshot(path='/home/claude/tests/skip.png',clip={'x':0,'y':300,'width':390,'height':700})

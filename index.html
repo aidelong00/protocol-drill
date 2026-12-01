@@ -1475,6 +1475,7 @@ function adoptStore(m){
   if(live&&runT(store.runs[live])!==before){
     const r=store.runs[live], deck=curDeck();
     if(r&&!r.gone&&deck&&r.sig===sig(deck)) run=JSON.parse(JSON.stringify(r));
+    else if(untouched(run)) return;   // a fresh drill nothing was typed in yet stays open
     else { run=null; goBack(deck); }
     render(); return;
   }
@@ -1706,7 +1707,7 @@ function sig(deck){ let h=5381; const s=deck.items.map(i=>i.d+'\u0000'+(i.c||'')
 /* ---------- Runs ---------- */
 const rk=id=>'pdrill:run:'+id;
 function loadRun(deck){ const r=store.runs[deck.id]; if(r&&!r.gone&&r.sig===sig(deck)&&r.cur!=null) return JSON.parse(JSON.stringify(r)); return null; }
-function saveRun(){ if(run&&!run.one){ const c=JSON.parse(JSON.stringify(run)); c.t=Date.now(); store.runs[run.deckId]=c; store.updatedAt=c.t; persistLocal(); scheduleRemote(); } }
+function saveRun(){ if(run&&!run.one){ const sv=store.runs[run.deckId]; if(untouched(run)&&!(sv&&!sv.gone)) return; const c=JSON.parse(JSON.stringify(run)); c.t=Date.now(); store.runs[run.deckId]=c; store.updatedAt=c.t; persistLocal(); scheduleRemote(); } }
 function dropRun(id){ const t=Date.now(); store.runs[id]={gone:t}; store.updatedAt=t; persistLocal(); scheduleRemote(); }
 // Runs used to be kept in separate browser keys: move them into the store once. They have no save time, so
 // between two devices' old runs the one further along wins, and anything saved from now on beats both.
@@ -1714,6 +1715,14 @@ try{ Object.keys(localStorage).filter(k=>k.startsWith('pdrill:run:')).forEach(k=
 snapParts();
 function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
 const freshPres=()=>({missed:false,hinted:false,nw:null,redo:false,mn:false});
+// A run nobody has touched yet: nothing cleared or missed, nothing typed in the box, no hint used. It isn't saved
+// (so opening a deck and backing out doesn't leave it "In progress 0/x"), and one left that way is dropped.
+function untouched(r){
+  if(!r||r.gone) return false;
+  const p=r.pres||{}, d=r.draft||{};
+  return !(r.cleared&&r.cleared.length)&&!r.skips&&!r.misses&&!(r.missed&&r.missed.length)&&!r.struck&&(r.phase||'answer')==='answer'
+    &&!String(d.a||'').trim()&&!String(d.p||'').trim()&&!p.missed&&!p.hinted&&!p.nw&&!p.assisted&&!p.redo;
+}
 function newRun(deck,subset){
   const ids=subset?subset.slice():deck.items.map((_,i)=>i);
   const q=deck.ordered?ids.slice():shuffle(ids.slice());
@@ -1782,7 +1791,8 @@ setInterval(()=>{
 },1000);
 function progStatus(deck){
   const cp=progOf(deck.id); const r=loadRun(deck); const chips=[];
-  if(r) chips.push(`<span class="chip prog">In progress \u00b7 ${r.cleared.length}/${r.ids.length}${r.subset?' missed':''}</span>`);
+  const going=r&&!untouched(r);
+  if(going) chips.push(`<span class="chip prog">In progress \u00b7 ${r.cleared.length}/${r.ids.length}${r.subset?' missed':''}</span>`);
   if(cp.mastered) chips.push('<span class="chip gold">Mastered</span>');
   else if(cp.learned){
     chips.push('<span class="chip ok">Learned</span>');
@@ -1790,7 +1800,7 @@ function progStatus(deck){
     if(left<=COUNTDOWN_FROM&&left>0) chips.push(`<span class="chip prog">${left} attempt${left===1?'':'s'} from mastery</span>`);
   }
   if(!cp.learned&&cp.lastPct>0&&cp.lastMisses>0) chips.push(`<span class="chip miss">Last run: ${cp.lastMisses} missed</span>`);
-  if(!r&&!cp.runs&&!cp.mastered) chips.push('<span class="chip">Not started</span>');
+  if(!going&&!cp.runs&&!cp.mastered) chips.push('<span class="chip">Not started</span>');
   return chips.join('');
 }
 function progIcon(id){
@@ -2499,7 +2509,7 @@ function canSkip(){ return !!run&&run.phase==='answer'&&!pres().redo&&!run.redoN
 function skipCard(){
   if(!canSkip()) return;
   const p=pres(); if(p.assisted||p.hinted||p.nw) countMiss(false);
-  const id=run.cur; run.queue=run.queue.filter(x=>x!==id); run.queue.push(id);
+  const id=run.cur; run.queue=run.queue.filter(x=>x!==id); run.queue.push(id); run.skips=(run.skips||0)+1;
   advance();
 }
 
@@ -2609,7 +2619,7 @@ function renderStudy(){
   <div class="topbar">${backBtn(deck)}<div class="tb-right">${deck.items.length} ${deck.unit}</div></div>
   <h1 class="h-res">${esc(deck.proto?deck.short:deck.pside?`${PGRP[deck.grp]} ${deck.ask} protocols`:deck.title)}</h1>
   <p class="lede">${deck.proto?`The full protocol, word for word from ${esc(deck.num)}.`:deck.pside?`The ${deck.ask} side of every ${PGRP[deck.grp].toLowerCase()} protocol, word for word from the protocol packet.`:`${deck.card?'The full drug card':esc(deck.ask)}, word for word from P-115.`}</p>
-  <div class="actions"><button class="btn primary" data-act="start" data-id="${esc(deck.id)}">${r?'Resume drill':'Start drill'}</button></div>
+  <div class="actions"><button class="btn primary" data-act="start" data-id="${esc(deck.id)}">${r&&!untouched(r)?'Resume drill':'Start drill'}</button></div>
   <div class="list"><ul class="mlist study">${items}</ul></div>`;
 }
 
@@ -2662,7 +2672,8 @@ function startDeck(id,fresh,subset){
   const deck=deckById(id); if(!deck||!deck.items.length) return;
   run=(!fresh&&!subset&&loadRun(deck))||newRun(deck,subset);
   if(!run.pres) run.pres=freshPres();
-  saveRun(); ui.screen='drill'; ui.deckId=id; render(); window.scrollTo({top:0});
+  if(!untouched(run)) saveRun();
+  ui.screen='drill'; ui.deckId=id; render(); window.scrollTo({top:0});
 }
 
 function arm(btn,key,label){
@@ -2675,6 +2686,11 @@ function arm(btn,key,label){
 app.addEventListener('click',e=>{
   const b=e.target.closest('[data-act]'); if(!b) return;
   const a=b.dataset.act, id=b.dataset.id;
+  // Leaving a drill nothing was done in: don't keep it as "In progress 0/x".
+  if(ui.screen==='drill'&&run&&!run.one&&['home','cards','drugs','protos','plist','about','study','review'].includes(a)&&untouched(run)){
+    const sv=store.runs[run.deckId]; if(sv&&!sv.gone) dropRun(run.deckId);
+    run=null;
+  }
   switch(a){
     case 'home': ui.screen='home'; ui.err=''; render(); window.scrollTo({top:0}); break;
     case 'cards': ui.screen='cards'; render(); window.scrollTo({top:0}); break;
