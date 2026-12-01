@@ -260,7 +260,12 @@ const SYN = {
   medication:'med',medications:'med',meds:'med',pediatric:'peds',pediatrics:'peds',
   with:'w',without:'wo',hours:'hour',hrs:'hour',years:'yr',year:'yr',yrs:'yr',
   nebulizer:'neb',nebulizers:'neb',nebuliser:'neb',defibrillation:'defib',defibrillations:'defib',
-  pacemaker:'pacer',continuous:'cont',administration:'admin'
+  pacemaker:'pacer',continuous:'cont',administration:'admin',
+  // spoken forms (voice to text)
+  liters:'l',liter:'l',litres:'l',litre:'l',pounds:'lbs',pound:'lbs',lb:'lbs',deciliters:'dl',deciliter:'dl',decilitre:'dl',
+  milliamps:'ma',milliamp:'ma',milliamperes:'ma',milliampere:'ma',centimeters:'cm',centimeter:'cm',
+  fahrenheit:'f',celsius:'c',percent:'',slash:'',times:'x',versus:'vs',
+  electrocardiogram:'ecg',nasogastric:'ng',orogastric:'og',endotracheal:'et',genitourinary:'gu',emts:'emt',aemts:'aemt'
 };
 // Approved abbreviations (phrases): the long form and the short form count as the same.
 const ABBR=[
@@ -280,7 +285,41 @@ const ABBR=[
   [['base','hospital','physician','order'],'bhpo'],[['base','hospital','order'],'bho'],
   [['aspirin'],'asa'],[['5','ht','3'],'5ht3'],
   // "not given" and "withheld" mean the same: "may not be given" = "may be withheld"
-  [['not','be','given'],'withheld'],[['not','given'],'withheld'],[['be','withheld'],'withheld']
+  [['not','be','given'],'withheld'],[['not','given'],'withheld'],[['be','withheld'],'withheld'],
+  // spoken forms (voice to text). Longer phrases first.
+  [['greater','than','or','equal','to'],'gte'],[['equal','to','or','greater','than'],'gte'],[['less','than','or','equal','to'],'lte'],[['equal','to','or','less','than'],'lte'],
+  [['greater','than'],'gt'],[['less','than'],'lt'],[['may','repeat'],'mr'],
+  [['as','needed'],'prn'],[['base','hospital'],'bh'],
+  [['mm','hg'],'mmhg'],[['millimeters','of','mercury'],'mmhg'],[['millimeter','of','mercury'],'mmhg'],[['mm','of','mercury'],'mmhg'],
+  [['advanced','life','support'],'als'],[['basic','life','support'],'bls'],[['emergency','medical','services'],'ems'],
+  [['emergency','medical','technicians'],'emt'],[['emergency','medical','technician'],'emt'],[['advanced','emt'],'aemt'],
+  [['end','tidal','co','2'],'etco2'],[['endtidal','co','2'],'etco2'],[['end','tidal','carbon','dioxide'],'etco2'],[['endtidal','carbon','dioxide'],'etco2'],
+  [['etco','2'],'etco2'],[['et','co','2'],'etco2'],
+  [['spo','2'],'spo2'],[['sp','o','2'],'spo2'],[['sp','02'],'spo2'],
+  [['co','2'],'co2'],[['carbon','dioxide'],'co2'],[['carbon','monoxide'],'co'],
+  [['o','2'],'o2'],[['oxygen'],'o2'],[['02'],'o2'],[['o2','saturation'],'spo2'],
+  [['cardiopulmonary','resuscitation'],'cpr'],[['extracorporeal','cpr'],'ecpr'],
+  [['respiratory','rate'],'rr'],[['respiration','rate'],'rr'],
+  [['bag','valve','mask'],'bvm'],[['bagvalvemask'],'bvm'],[['level','of','consciousness'],'loc'],
+  [['metered','dose','inhaler'],'mdi'],[['metereddose','inhaler'],'mdi'],
+  [['nothing','by','mouth'],'npo'],[['by','mouth'],'po'],[['po','disintegrating','tablet'],'odt'],[['po','dissolving','tablet'],'odt'],
+  [['perilaryngeal','airway','adjunct'],'paa'],[['perilaryngeal','airway','adjuncts'],'paa'],
+  [['automated','external','defibrillator'],'aed'],[['automatic','external','defibrillator'],'aed'],
+  [['automatic','implantable','cardioverter','defibrillator'],'aicd'],[['automated','implantable','cardioverter','defibrillator'],'aicd'],
+  [['ventricular','assist','device'],'vad'],[['total','artificial','heart'],'tah'],[['cont','positive','airway','pressure'],'cpap'],
+  [['return','of','spontaneous','circulation'],'rosc'],[['termination','of','resuscitation'],'tor'],
+  [['v','tach'],'vt'],[['vtach'],'vt'],[['v','fib'],'vf'],[['vfib'],'vf'],
+  [['st','segment','elevation','mi'],'stemi'],[['st','elevation','mi'],'stemi'],[['stelevation','mi'],'stemi'],
+  [['left','bundle','branch','block'],'lbbb'],[['right','bundle','branch','block'],'rbbb'],
+  [['chronic','obstructive','pulmonary','disease'],'copd'],[['transient','ischemic','attack'],'tia'],[['shortness','of','breath'],'sob'],
+  [['blood','glucose'],'bs'],[['body','surface','area'],'bsa'],[['mass','casualty','incident'],'mci'],[['incident','commander'],'ic'],
+  [['against','medical','advice'],'ama'],[['emergency','department'],'ed'],[['beats','per','min'],'bpm'],
+  [['abdominal','aortic','aneurysm'],'aaa'],[['external','jugular'],'ej'],[['to','keep','open'],'tko'],[['head','of','bed'],'hob'],
+  [['lengthbased','resuscitation','tape'],'lbrt'],[['length','based','resuscitation','tape'],'lbrt'],
+  [['clinical','opiate','withdrawal','scale'],'cows'],[['clinical','opioid','withdrawal','scale'],'cows'],
+  [['dextrose','50'],'d50'],[['d','50'],'d50'],[['cervical','spine'],'cspine'],
+  [['cmh','2','o'],'cmh2o'],[['cm','h','2','o'],'cmh2o'],[['cm','of','water'],'cmh2o'],
+  [['for','example'],'eg'],[['standing','order'],'so']
 ];
 // "HR" can mean heart rate or hours; it counts for either, but those two never count for each other.
 const EQUIV=new Set(['hr|hrate','hrate|hr','hr|hour','hour|hr','within|in','in|within','onto|to','to|onto']);
@@ -325,13 +364,24 @@ function applicable(refSet){
   }
   APPLY.set(refSet,ok); return ok;
 }
-function canonUser(u,refSet){
+function longAt(long,u,i,lee){
+  let k=i;
+  for(let j=0;j<long.length;j++){
+    const t=long[j], v=u[k];
+    if(v!==undefined&&(/\d/.test(t)?t===v:tokEq(t,v))){ k++; continue; }
+    if(lee&&lee.has(t)&&j>0&&j<long.length-1) continue;   // only a small word inside the term ("shortness [of] breath")
+    return -1;
+  }
+  return k-i;
+}
+function canonUser(u,refSet,lee){
   const ok=refSet?applicable(refSet):null;
   for(const [long,short] of ABBR){
     if(ok&&!ok.has(short)) continue;
     const out=[];
     for(let i=0;i<u.length;i++){
-      if(long.every((t,j)=>u[i+j]!==undefined&&(/\d/.test(t)?t===u[i+j]:tokEq(t,u[i+j])))){ out.push(short); i+=long.length-1; }
+      const n=longAt(long,u,i,lee);
+      if(n>0){ out.push(short); i+=n-1; }
       else out.push(u[i]);
     }
     u=out;
@@ -340,6 +390,7 @@ function canonUser(u,refSet){
 }
 function canonRef(toks){
   for(const [long,short] of ABBR){
+    if(long.length>1&&LEEWAY.keys.has(short)&&short!=='mmhg') continue;
     const out=[];
     for(let i=0;i<toks.length;i++){
       if(long.every((t,j)=>toks[i+j]&&toks[i+j].t===t)){
@@ -354,8 +405,8 @@ function canonRef(toks){
 }
 // Words you may leave out. "and", "or", "not", numbers and comparison signs are never optional.
 const LEEWAY = {
-  keys: new Set('a an the of to in into on at by for from with w via as that which who whom whose this these those it its is are was were be been being has have had also thus well such both there their so but then than while whereas eg ie ~'.split(' ')),
-  exact: new Set('a an the but ~'.split(' '))
+  keys: new Set('a an the of to in into on at by for from with w via as that which who whom whose this these those it its is are was were be been being has have had also thus well such both there their so but then than while whereas eg ie ~ mmhg degrees per'.split(' ')),
+  exact: new Set('a an the but ~ mmhg degrees per'.split(' '))
 };
 const CRIT = t => t==='and'||t==='or'||t==='not'||t==='no'||t==='gte'||t==='gt'||t==='lte'||t==='lt'||/^\d/.test(t);
 const CRIT_LABEL = {gte:'≥',gt:'>',lte:'≤',lt:'<'};
@@ -395,12 +446,13 @@ function norm(str){
   s = s.replace(/\b(iv|im|io|po|sl|odt)\s*\/\s*in\b/g,'$1/intranasal').replace(/\bin(?=\s*\/\s*(?:iv|im|io|po|sl|odt|intranasal)\b)/g,'intranasal');
   s = s.replace(/\b(mcg|mg|kg|ml|gm|g)\s+in\b(?=\s*(?:$|[,.;:()]|q\s*\d|per\b|x\s*\d|mr\b|bh))/g,'$1 intranasal');
   s = s.replace(/&/g,' and ').replace(/β/g,' beta ').replace(/[µμ]g/g,' mcg ').replace(/[µμ]/g,' mu ');
+  s = s.replace(/\+/g,' plus ').replace(/°/g,' degrees ');
   s = s.replace(/≥|>=|=>/g,' gte ').replace(/≤|<=|=</g,' lte ').replace(/>/g,' gt ').replace(/</g,' lt ');
   s = s.replace(/\be\.\s?g\.?/g,' eg ').replace(/\bi\.\s?e\.?/g,' ie ');
   s = s.replace(/\bmay\s+repeat\b/g,' mr ');
   s = s.replace(/(\d),(?=\d{3}(?!\d))/g,'$1');
   s = s.replace(/(^|[^\d])\.(\d)/g,(m,a,b)=>a+'0.'+b);
-  s = s.replace(/(\d)\s*(?:-|–|—|\bto\b)\s*(?=\d)/g,'$1 \u0002 ');
+  s = s.replace(/(\d)\s*(?:-|–|—|:|\bto\b)\s*(?=\d)/g,'$1 \u0002 ');   // ranges, and ratios: 1:10,000 = 1 to 10,000
   s = s.replace(/([a-z])[-‐–](?=[a-z])/g,'$1');
   s = s.replace(/(\d)\.(\d)/g,'$1\u0001$2');
   s = s.replace(/[^a-z0-9\u0001\u0002]+/g,' ').replace(/\u0001/g,'.');
@@ -517,10 +569,12 @@ function refOf(answer,phr){
       pt.forEach((t,ti)=>toks.push({t,wi,sl:k>0&&ti===0&&toks.length>0&&toks[toks.length-1].wi===wi}));
     });
   });
+  const rawToks=toks.map(x=>x.t);
   toks=canonRef(toks);
   const slash=new Set(); toks.forEach((x,i)=>{ if(x.sl&&i>0) slash.add(i-1); });
   toks.forEach((x,i)=>{ if(i>0&&x.t===toks[i-1].t&&/^\(/.test(parts[x.wi])) x.opt=true; });
   const set=new Set(toks.map(x=>x.t)); const pairs=[];
+  const rawSet=new Set(rawToks);
   for(let i=0;i+1<toks.length;i++){ const j=toks[i].t+toks[i+1].t; if(!/\d/.test(j)) pairs.push([j,toks[i].t,toks[i+1].t]); }
   // Clause index per part: a clause ends at , ; : . or a line break.
   const clause=new Array(parts.length).fill(0); let c=0;
@@ -539,7 +593,7 @@ function refOf(answer,phr){
       else if(/[,;]["'\u201d)\]]*$/.test(w)) ln++;
     });
   } else parts.forEach((w,pi)=>{ if(!w.trim()&&/\n/.test(w)) ln++; line[pi]=ln; });
-  const r={parts,toks,set,pairs,clause,slash,line,grp,label}; RCACHE.set(key,r); return r;
+  const r={parts,toks,set,rawSet,pairs,clause,slash,line,grp,label}; RCACHE.set(key,r); return r;
 }
 function fuzzyIn(set,t){ if(set.has(t)) return true; for(const r of set) if(tokEq(r,t)) return true; return false; }
 // Spacing differences: "non cardiac" for "non-cardiac", "smoothmuscle" for "smooth muscle".
@@ -720,9 +774,14 @@ function vocab(){
 }
 // Word beginnings typed as words of their own ("non steroidal", "anti inflammatory") are never small-word typos.
 const WORD_STARTS=new Set('non un re de co ex pre pro post sub anti semi hyper hypo intra inter para peri mid mis bi tri'.split(' '));
+function longWords(ref){
+  if(!ref.lw){ const ok=applicable(ref.set); ref.lw=new Set(); for(const [l,sh] of ABBR) if(ok.has(sh)) l.forEach(w=>ref.lw.add(w)); }
+  return ref.lw;
+}
 function smallTypo(t,lee,ref){
-  if(t.length<2||CRIT(t)||lee.has(t)||ref.set.has(t)||vocab().has(t)||WORD_STARTS.has(t)) return null;
+  if(t.length<2||CRIT(t)||lee.has(t)||ref.set.has(t)||(ref.rawSet&&ref.rawSet.has(t))||longWords(ref).has(t)||vocab().has(t)||WORD_STARTS.has(t)) return null;
   for(const r of ref.set) if(!lee.has(r)&&tokEq(r,t)) return null;   // a typo of one of the card's own words
+  if(ref.rawSet) for(const r of ref.rawSet) if(!lee.has(r)&&tokEq(r,t)) return null;
   for(const w of lee) if(w.length>=2&&w!=='~'&&osa(t,w)===1) return w;
   return null;
 }
@@ -750,7 +809,7 @@ function ofSwap(u,ref){
 }
 function userToks(text,ref,lee,o){
   if(!ref.raw2) ref.raw2=twiceIn(norm(ref.parts.join('')),LEEWAY.keys);
-  let u=adapt(canonUser(dedupe(norm(text).map(t=>smallTypo(t,lee,ref)||t),ref.raw2),ref.set),ref);
+  let u=adapt(canonUser(dedupe(norm(text).map(t=>smallTypo(t,lee,ref)||t),ref.raw2),ref.set,lee),ref);
   if(o&&o.alt) u=applyAlt(u,o.alt);
   // only on cards that use one of these words, and never for a different word on the card ("affects", "effector")
   if(o&&o.eff&&EFF.some(e=>ref.set.has(e))){
@@ -1116,6 +1175,15 @@ function nextWord(item,text,mode){
     if(!kSkip&&kv>k&&kv<=k+n) k=kv;
   }
   if(k==null||k>=R.length) return null;
+  const x=ref.toks[req[k]], W=(x.wis||[x.wi]);
+  if(W.length>1){
+    const typedT=norm(full);
+    for(let m=W.length-1;m>=1;m--){
+      const head=norm(W.slice(0,m).map(wi=>ref.parts[wi]).join(' '));
+      if(head.length&&head.length<=typedT.length&&head.every((t,j)=>tokEq(t,typedT[typedT.length-head.length+j])))
+        return W.slice(m).map(wi=>ref.parts[wi]).join(' ').replace(/^[^\w\u2265\u2264<>]+|[^\w%]+$/g,'');
+    }
+  }
   return refWord(ref,req[k]);
 }
 

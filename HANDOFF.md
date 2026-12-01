@@ -190,6 +190,19 @@ rename anything it searches for, update the script.
 - **"B of A" = "A B":** "synthesis of prostaglandin" = "prostaglandin synthesis", "action of acetylcholine" =
   "acetylcholine action" (either way round, "the" allowed in between). Applies only when the card has one form and
   not the other; never with and/or, not, no or numbers. (`ofSwap` in `userToks`.)
+- **Spoken forms (voice to text, 2026-12-01):** SBP/systolic blood pressure, MR/may repeat, mL/milliliters, BHO/BHPO
+  were already in; added PRN = "as needed", BH = "base hospital", O2 = oxygen (and "02"), SpO2 = "O2/oxygen
+  saturation", EtCO2 = "end tidal CO2/carbon dioxide", CO2, RR, CPR, ECPR, BVM, AED, AICD, VAD, TAH, CPAP, LOC = level
+  of consciousness, NPO = nothing by mouth, PO = by mouth, ODT, MDI, ET/NG/OG spelled out, ALS/BLS/EMS/EMT, ROSC, TOR,
+  v tach / v fib, STEMI, LBBB/RBBB, COPD, TIA, SOB, BS = blood glucose, BSA, MCI, IC, AMA, ED = emergency department,
+  BPM, AAA, EJ, TKO, HOB, LBRT, COWS, D50, C-spine, cmH2O, "for example". Spoken signs: "greater than (or equal to)",
+  "less than (or equal to)", "plus", "times" (= x), "percent", "slash" (dropped), liters/pounds/deciliters/milliamps,
+  Fahrenheit/Celsius, ratios "1 to 10,000" = 1:10,000. **Optional words:** mmHg (also "mm Hg", "millimeters of
+  mercury"), "degrees" (from °), "per". All in `ABBR`/`SYN`/`LEEWAY`. Engine changes that came with it: spoken
+  comparisons are ABBR phrases (not norm regexes) so a card's own "less than" reads the same; canonUser may skip a
+  small word *inside* a term in keys mode (`longAt`); canonRef never merges words into a small optional word
+  (SO, e.g.); smallTypo leaves alone the card's pre-merge words and words of applicable spelled-out terms
+  (`rawSet`, `longWords`); next word shows only the rest of a term once its first words are typed. Test: `voice`.
 - Abbreviation or spelled-out term are both fine. If both are given, the spelled-out part must be right
   ("supraventricular bradycardia (SVT)" fails).
 - Opposites are never typos: hyper/hypo, brady/tachy, incr/decr, inter/intra, and so on.
@@ -310,6 +323,7 @@ rename anything it searches for, update the script.
   - `mnorder`: mnemonic order. `dup`: doubled words on every card. `skip`: skipped-word warnings vs. flips.
   - `numw`: number words. `andopt`: optional "and" in mechanisms. `smalltypo`: small-word typos.
   - `ofswap`: "B of A" = "A B" (replays the user's Acetaminophen answer).
+  - `voice`: spoken / spelled-out forms on every card that uses each abbreviation.
   - `proto`: protocol data shape, acronym rules, and every protocol section typed as shown passes (both modes),
     live check stays ok, next word works.
   - `grade.test.js` was retired: it predates the verbatim cards.
