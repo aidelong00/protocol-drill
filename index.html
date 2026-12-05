@@ -2057,20 +2057,22 @@ function learnedMeta(){
   if(!l.length) return 'Nothing yet';
   return `${nd} drug${nd===1?'':'s'} · ${np} protocol${np===1?'':'s'}`;
 }
-function learnedRow(x,quiz){
+// The class that quizzes an item: the first class day after the day it was reviewed.
+const quizDay=d=>CLASS_DAYS.find(c=>c>d)||null;
+function learnedRow(x){
   const d=deckById(x.id), isCard=x.id.startsWith('card:');
   const title=isCard?d.title:d.short, meta=isCard?`${d.items.length} sections`:`${PGRP[d.grp]} · ${d.num} · ${d.items.length} section${d.items.length===1?'':'s'}`;
   const icon=isCard?cardIcon(x.id.slice(5)):progIcon(d.id);
   return `<div class="row">
-    <button class="row-main row-icon" data-act="start" data-from="learned" data-id="${esc(d.id)}">${timerHTML(d.id)}${icon}<span class="row-text"><span class="row-title">${esc(title)}</span><span class="row-meta">${esc(meta)} · ${quiz?'quiz next class':'learned '+esc(fmtLearned(x.date))} ${status(d)}</span></span></button>
+    <button class="row-main row-icon" data-act="start" data-from="learned" data-id="${esc(d.id)}">${timerHTML(d.id)}${icon}<span class="row-text"><span class="row-title">${esc(title)}</span><span class="row-meta">${esc(meta)} · learned ${esc(fmtLearned(x.date))}${quizDay(x.date)?` · quiz ${esc(fmtLearned(quizDay(x.date)))}`:''} ${status(d)}</span></span></button>
     <button class="row-side" data-act="study" data-from="learned" data-id="${esc(d.id)}" aria-label="Review ${esc(title)}">Review</button>
   </div>`;
 }
 function renderLearned(){
   const l=learnedNow(), drugs=l.filter(x=>x.id.startsWith('card:')), prots=l.filter(x=>!x.id.startsWith('card:'));
   const un=upNext();
-  const upHTML=un?`<section><h2 class="sect">Up next · ${esc(fmtDay(un.date))}</h2><div class="list">${un.items.length?un.items.map(x=>learnedRow(x,true)).join(''):'<p class="empty">No drug or protocol quizzes at the next class.</p>'}</div></section>`:'';
-  const sec=(h,arr,none)=>`<section><h2 class="sect">${h}</h2><div class="list">${arr.length?arr.map(learnedRow).join(''):`<p class="empty">${none}</p>`}</div></section>`;
+  const upHTML=un?`<section><h2 class="sect">Up next · ${esc(fmtDay(un.date))}</h2><div class="list">${un.items.length?un.items.map(x=>learnedRow(x)).join(''):'<p class="empty">No drug or protocol quizzes at the next class.</p>'}</div></section>`:'';
+  const sec=(h,arr,none)=>`<section><h2 class="sect">${h}</h2><div class="list">${arr.length?arr.map(x=>learnedRow(x)).join(''):`<p class="empty">${none}</p>`}</div></section>`;
   app.innerHTML=`
   <div class="topbar"><button class="back" data-act="home"><span class="chev" aria-hidden="true">‹</span>Home</button><div class="tb-right">Class 47</div></div>
   <h1 class="h-res">Learned in class</h1>

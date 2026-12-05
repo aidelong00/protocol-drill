@@ -36,7 +36,9 @@ with sync_playwright() as p:
     pg.screenshot(path='/home/claude/tests/learned.png',full_page=True)
     sec=[x.lower() for x in [e.inner_text() for e in pg.query_selector_all('h2.sect')]]
     ok(sec[0].startswith('up next · wed, dec 2'),'Up next on top, for Wed Dec 2: '+sec[0])
-    ok(len(pg.query_selector_all('section:first-of-type .row-main'))==2 and 'quiz next class' in pg.inner_text('section:first-of-type'),'two quiz items')
+    ok(len(pg.query_selector_all('section:first-of-type .row-main'))==2 and 'learned Nov 30 · quiz Dec 2' in pg.inner_text('section:first-of-type'),'two quiz items, with learned and quiz dates')
+    allt=pg.inner_text('#app'); ok('quiz next class' not in allt,'no row says "quiz next class"')
+    ok('learned Nov 25 · quiz Nov 30' in allt and 'learned Sep 9 · quiz Sep 14' in allt and 'learned Aug 19 · quiz Aug 24' in allt,'older rows show their own learned and quiz dates')
     ok('Supraventricular Tachycardia' in pg.inner_text('section:first-of-type') and 'Atrial Fibrillation' in pg.inner_text('section:first-of-type'),'Up next = SVT and A-fib/flutter (Dec 2 quiz)')
     ok(nlearned(pg)==exp,'learned list itself unchanged')
     # drill a drug from here, back returns to Learned in class
