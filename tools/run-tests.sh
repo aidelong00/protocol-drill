@@ -4,7 +4,7 @@
 cd /home/claude/tests || exit 1
 FILTER='agent-proxy|^- |Allowed|For details'
 echo "== Grading suites (node)"
-for f in v8 dup andor2 cls v7 v6 v5 v4 abbr v3 grade2 andor fix mnorder skip numw andopt smalltypo ofswap proto voice; do
+for f in v8 dup andor2 cls v7 v6 v5 v4 abbr v3 grade2 andor fix mnorder skip numw andopt smalltypo ofswap proto voice extra lgl; do
   printf "%-10s " "$f"; timeout 600 node $f.test.js 2>&1 | tail -1
 done
 [ "$1" = "node" ] && exit 0

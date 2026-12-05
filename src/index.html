@@ -256,7 +256,7 @@ const SYN = {
   // Approved abbreviations (single words); each side maps to the same short form.
   patient:'pt',patients:'pt',pts:'pt',
   overdose:'od',overdoses:'od',hypertension:'htn',gastrointestinal:'gi',atrioventricular:'av',sinoatrial:'sa',
-  ekg:'ecg',nitroglycerin:'ntg',epinephrine:'epi',magnesium:'mag',wolffparkinsonwhite:'wpw',
+  ekg:'ecg',nitroglycerin:'ntg',epinephrine:'epi',magnesium:'mag',wolffparkinsonwhite:'wpw',lownganonglevine:'lgl',
   medication:'med',medications:'med',meds:'med',pediatric:'peds',pediatrics:'peds',
   with:'w',without:'wo',hours:'hour',hrs:'hour',years:'yr',year:'yr',yrs:'yr',
   nebulizer:'neb',nebulizers:'neb',nebuliser:'neb',defibrillation:'defib',defibrillations:'defib',
@@ -275,7 +275,7 @@ const ABBR=[
   [['supraventricular','tachycardia'],'svt'],[['ventricular','tachycardia'],'vt'],[['ventricular','fibrillation'],'vf'],
   [['pulseless','electrical','activity'],'pea'],[['congestive','heart','failure'],'chf'],[['myocardial','infarction'],'mi'],
   [['deep','vein','thrombosis'],'dvt'],[['pulmonary','embolism'],'pe'],[['altered','mental','status'],'ams'],
-  [['tricyclic','antidepressant'],'tca'],[['wolff','parkinson','white'],'wpw'],[['erectile','dysfunction'],'ed'],
+  [['tricyclic','antidepressant'],'tca'],[['wolff','parkinson','white'],'wpw'],[['lown','ganong','levine'],'lgl'],[['erectile','dysfunction'],'ed'],
   [['central','nervous','system'],'cns'],[['heart','rate'],'hrate'],[['blood','pressure'],'bp'],[['systolic','bp'],'sbp'],
   [['blood','sugar'],'bs'],[['glasgow','coma','scale'],'gcs'],[['normal','saline'],'ns'],[['tranexamic','acid'],'txa'],
   [['calcium','chloride'],'cacl2'],[['cacl','2'],'cacl2'],[['sodium','bicarbonate'],'nahco3'],[['sodium','bicarb'],'nahco3'],[['nahco','3'],'nahco3'],
@@ -382,6 +382,8 @@ function canonUser(u,refSet,lee){
     for(let i=0;i<u.length;i++){
       const n=longAt(long,u,i,lee);
       if(n>0){ out.push(short); i+=n-1; }
+      // a hyphenated name typed with a typo ("Lown-Ganog-Levine", "Wolff-Parkinson-Whit") is one joined word
+      else if(long.length>1&&u[i].length>=8&&u[i]!==short&&tokEq(u[i],long.join(''))) out.push(short);
       else out.push(u[i]);
     }
     u=out;
@@ -914,6 +916,34 @@ function gradePlain(answer,text,mode,opts){
       const t=ref.toks[r]; (t.wis||[t.wi]).forEach(wi=>{ words[wi].bad=true; });
     }
   }
+  // Any other word you typed that isn't in the protocol counts too ("mild, moderate, and acute pain" for "acute
+  // pain"): the same words the mistake warning flags. Small words you may leave out and a joining "and"/"or"
+  // don't, nor an abbreviation repeated right after its own term ("Wolff-Parkinson-White (WPW)"), but one in
+  // the wrong place does ("Lown-Ganong-Levine (WPW)"). Words in a row are one mistake. A word typed where a protocol word is missing is
+  // that word written wrong, already counted, so it isn't named again.
+  // A word split in two ("mu opioid" for "mu-opioid", "ST segment" for "ST-segment") isn't an extra word.
+  const refT=ref.toks.map(x=>x.t);
+  const split=j=>[[user[j-1],user[j]],[user[j],user[j+1]]].some(([p,q])=>p&&q&&refT.some(r=>r.length>=p.length+q.length-1&&tokEq(r,p+q)));
+  const strayRuns=[];
+  { let run=null;
+    for(let j=0;j<m;j++){
+      const t=user[j];
+      if(usedU.has(j)){ run=null; continue; }
+      if(AO(t)) continue;
+      // a doubled word ("calcium calcium", or "calcium calcium chloride" where the term is one token)
+      const starts=(u,first)=>u===t||ABBR.some(([ws,ab])=>ab===u&&(first?ws[0]:ws[ws.length-1])===t);
+      const run3=(k,d)=>{ while(k>=0&&k<m&&user[k]===t){ if(usedU.has(k)) return true; k+=d; } return k>=0&&k<m&&usedU.has(k)&&starts(user[k],d>0); };   // "WPW (WPW)" after the term: a chain of copies
+      const twin=run3(j-1,-1)||run3(j+1,1);
+      if(CRIT(t)||split(j)||twin){ run=null; continue; }
+      if(run) run.push(j); else { run=[j]; strayRuns.push(run); }
+    }
+  }
+  const strays=strayRuns.filter(run=>{
+    const x=before(run[0]), y=after(run[run.length-1]);
+    for(let i=x+1;i<(y<0?n:y);i++) if(!hit[i]) return false;
+    return true;
+  });
+  strays.forEach(run=>{ pass=false; missing.push('extra \u201c'+run.map(j=>showTok(user[j])).join(' ')+'\u201d'); });
   // Phrases to point out: each displaced word with a word of context either side, merged when close.
   const wis=[...new Set(displaced.map(d=>ref.toks[req[d.i]].wi))].sort((x,y)=>x-y);
   const groups=[]; wis.forEach(wi=>{ const g=groups[groups.length-1]; if(g&&wi-g[1]<=4) g[1]=wi; else groups.push([wi,wi]); });
@@ -935,7 +965,7 @@ function gradePlain(answer,text,mode,opts){
     if(wi>=0) (words[wi][key]=words[wi][key]||[]).push(label);
   };
   const anchorAt=j=>{ const x=before(j); const wi=x>=0?ref.toks[req[x]].wi:(pairs.length?ref.toks[req[pairs[0][0]]].wi:reqWords[0]); return posOf.has(wi)?posOf.get(wi):0; };
-  slashAnd.forEach(j=>anchors.push(anchorAt(j))); orAnd.forEach(j=>anchors.push(anchorAt(j)));
+  slashAnd.forEach(j=>anchors.push(anchorAt(j))); orAnd.forEach(j=>anchors.push(anchorAt(j))); strays.forEach(run=>anchors.push(anchorAt(run[0])));
   Object.keys(got).forEach(t=>{
     let extra=got[t]-(want[t]||0); if(extra<=0) return;
     for(let j=0;j<m&&extra>0;j++){ if(user[j]!==t||usedU.has(j)) continue; extra--; anchors.push(anchorAt(j)); markExtra(j,CRIT_LABEL[t]||t); }
@@ -2043,9 +2073,15 @@ function drugParts(item){
   return labels.length>=2&&new Set(labels).size===labels.length?labels:null;
 }
 function drugLabel(item,deck){ return deck&&deck.card&&/\s\/\s/.test(deck.title)&&item&&item.d!==deck.title?item.d:''; }
+// Grading a part to fix on a two-drug card: the "Naloxone:" a box adds isn't part of the text to fix.
+function gradePart(item,part,text,mode){
+  const labels=drugParts(item);
+  if(labels) text=String(text).replace(/^\s*\u2022?\s*([A-Za-z]+):\s?/gm,(m0,l)=>labels.some(x=>x.toLowerCase()===l.toLowerCase())&&!new RegExp('\\b'+l+'\\b','i').test(part)?'':m0);
+  return grade(part,text,mode,optsOf(item));
+}
 function composeDrugs(labels,vals){
-  let last=-1; vals.forEach((v,i)=>{ if(v.trim()) last=i; });
-  return labels.slice(0,last+1).map((l,i)=>'• '+l+': '+vals[i].replace(/\n/g,' ').replace(/^\s+/,'')).join('\n');
+  // only boxes with something in them, so an empty box's drug name isn't graded as an extra word
+  return labels.map((l,i)=>vals[i].trim()?'• '+l+': '+vals[i].replace(/\n/g,' ').replace(/^\s+/,''):'').filter(Boolean).join('\n');
 }
 function decomposeDrugs(labels,text){
   const vals=labels.map(()=>''); let cur=-1;
@@ -2353,7 +2389,7 @@ function paintFeedback(){
   const redoNote=curDeck().card?'<p class="fb-small">After this, you’ll type the whole section once more from memory.</p>':'';
   let task;
   if(cur.kind==='part'){
-    const tg=grade(cur.text,live||run.last.text,mode,optsOf(item));
+    const tg=gradePart(item,cur.text,live||run.last.text,mode);
     task=`<div class="fix"><div class="fix-label">${cur.n>1?'Retype these parts, in order':'Retype'}</div><p class="fix-text">${answerHTML({a:cur.text},tg)}</p></div>`;
   } else if(cur.kind==='prot') task=protBox;
   else task=`<p class="fb-small"><b>Type the whole answer${cur.prot?' and the protocols':''} to continue.</b></p>`;
@@ -2365,7 +2401,7 @@ function paintFeedback(){
   if(p.fail){
     let why=[], whyP=[];
     if(cur.kind==='prot'||cur.prot){ const g2=gradeProt(item.p,protEl().value||''); if(!g2.pass){ whyP=g2.missing.map(x=>x+' missing').concat(g2.extra.map(x=>'extra '+x)); if(!whyP.length) whyP=['type the protocol numbers']; } }
-    if(cur.kind!=='prot'){ const tx=ans.value; const g2=cur.kind==='part'?grade(cur.text,tx,mode,optsOf(item)):gradeItem(item,tx,mode); if(!g2.pass) why=g2.missing.length?g2.missing:['check the highlighted words']; }
+    if(cur.kind!=='prot'){ const tx=ans.value; const g2=cur.kind==='part'?gradePart(item,cur.text,tx,mode):gradeItem(item,tx,mode); if(!g2.pass&&!(cur.kind==='part'&&gradeItem(item,tx,mode).pass)) why=g2.missing.length?g2.missing:['check the highlighted words']; }
     const line=w=>w.length?`<p class="fb-still">Still not right: ${esc(w.slice(0,10).join(', '))}${w.length>10?'…':''}</p>`:'';
     if(cur.kind==='prot') task=task.replace(/<\/div>$/,line(whyP)+'</div>');
     else {
@@ -2504,7 +2540,8 @@ function primary(){
   // retype: everything to fix is checked at once
   run.retried=true;
   const fx=normFix(run.fix); const t=fx.targets[fx.i];
-  const okText=t.kind==='prot'?true:t.kind==='part'?grade(t.text,text,mode,optsOf(item)).pass:gradeItem(item,text,mode).pass;
+  // a part to fix: the part, or the whole answer typed out right (extra words count now, so the rest of the answer would be "extra")
+  const okText=t.kind==='prot'?true:t.kind==='part'?gradePart(item,t.text,text,mode).pass||gradeItem(item,text,mode).pass:gradeItem(item,text,mode).pass;
   const okProt=(t.kind==='prot'||t.prot)?gradeProt(item.p,pv).pass:true;
   if(okText&&okProt){
     if(t.kind!=='prot') ans.classList.add('good'); if(t.kind==='prot'||t.prot) protEl().classList.add('good');

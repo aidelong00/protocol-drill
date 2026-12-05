@@ -31,7 +31,7 @@ Sections 0–3 are the procedure; 4–5 are the reference you'll need while chan
 
 | Thing | Where |
 |---|---|
-| Claude version (artifact) | slug `b4eff82c-d9f9-4038-a0e1-5061c9accc87`, https://claude.ai/artifact/PLtae1h23avPqFDEyhwaHL, title "Protocol Drill", shared **public** (publishing needs `shared_live:'public'` and `artifact_title:'Protocol Drill'`). Live version at last update: `1796154192-a523`. |
+| Claude version (artifact) | slug `b4eff82c-d9f9-4038-a0e1-5061c9accc87`, https://claude.ai/artifact/PLtae1h23avPqFDEyhwaHL, title "Protocol Drill", shared **public** (publishing needs `shared_live:'public'` and `artifact_title:'Protocol Drill'`). Live version at last update: `1796514068-4e57`. |
 | Artifact capabilities | `db` rules `[{path:"",read:"admin",write:"admin"},{path:"data/users/{self}",read:"interact",write:"interact"}]`, plus `user`. Each person's progress is the doc `data/users/<id>/state`. **Platform rule:** link viewers are "Viewers" and can never write the db, whatever the rules say (the tool also refuses to loosen rules on a public artifact). That's why the website exists. |
 | Website | https://aidelong00.github.io/protocol-drill/ (GitHub Pages, branch `main`, root). Repo **aidelong00/protocol-drill** (public). The Claude GitHub App is installed on the account, so `add_repo` with `access:"push"` works. |
 | Repo layout | `index.html` (built site), `config.js` (Firebase web config, public by design), `firebase.js` (bundled Firebase SDK: app, auth, firestore/lite), `manifest.webmanifest`, icons, `.nojekyll`, **`src/index.html` (the app source, same file as the artifact)**, `tools/` (build-web.py, fb-entry.js, setup.sh, run-tests.sh, tests/), this file. |
@@ -54,7 +54,7 @@ repo gets the same merged file.
 2. `bash /home/claude/gh-site/tools/setup.sh`. This recreates `/home/claude/protocol-drill/index.html` (source),
    `/home/claude/web/` (build script and site files), `/home/claude/tests/` and `/home/claude/packet/cards.json`
    (test fixture). The tests and build script use these absolute paths.
-3. Check that the source is current: `get_artifact` on the slug. If the live version isn't `1796154192-a523`, or
+3. Check that the source is current: `get_artifact` on the slug. If the live version isn't `1796514068-4e57`, or
    isn't the one noted in the latest commit message, `read_artifact` it and save that HTML as the source
    (`/home/claude/protocol-drill/index.html` and `src/index.html`).
 4. Baseline: `bash /home/claude/gh-site/tools/run-tests.sh` (`node` argument = grading suites only, a few minutes;
@@ -179,10 +179,23 @@ rename anything it searches for, update the script.
   thing is a real word anywhere in the cards ("iv", "im") or a word start ("non", "anti", "pre"…).
 - **Doubled words** are ignored ("and and", "heart heart rate") unless the card itself repeats the word. Doubled
   numbers, "not" and "no" still count.
+- **Extra words count (2026-12-05).** Any word you add that isn't in the card is a mistake, named as extra "…" in
+  the Missing or wrong line (user's case: "management of mild, moderate, and acute pain" for Acetaminophen's
+  "Management of acute pain" passed before). Same words the mistake warning already flagged live. Not counted: the
+  small words you may leave out (mode's `LEEWAY`), a joining "and"/"or", a doubled word (also "calcium calcium
+  chloride"), a word split in two ("mu opioid", "ST segment"), an abbreviation right after its own term
+  ("Wolff-Parkinson-White (WPW)"). Counted: an abbreviation in the wrong place ("Lown-Ganong-Levine (WPW)").
+  Extra words in a row are one mistake; a wrong word where a card word is missing is named once (as the card word).
+  Code: the `strays` block in `gradePlain`. When fixing a part, the whole answer typed out right also passes, and on
+  two-drug cards the "Naloxone:" label isn't graded against the part (`gradePart`); empty drug boxes add no
+  "Name:" line (`composeDrugs`). Test: `extra`.
 - **Same meaning:**
   - within = in, onto = to
   - effects = activity (on cards that use "activity")
   - NSAID = nonsteroidal anti-inflammatory drug (either one or both; any hyphenation)
+  - WPW = Wolff-Parkinson-White, **LGL = Lown-Ganong-Levine** (either one or both, any hyphenation). A typo in a
+    hyphenated name ("Lown-Ganog-Levine", "Wolff-Parkinson-Whit") is forgiven like the spaced form (`canonUser`
+    matches the joined word against the term with `tokEq`).
   - ASA = aspirin, "sodium bicarb" = sodium bicarbonate, "not given" = withheld
   - 5-HT3 is one token
   - hr = heart rate = hour where it fits
@@ -325,6 +338,7 @@ rename anything it searches for, update the script.
   - `numw`: number words. `andopt`: optional "and" in mechanisms. `smalltypo`: small-word typos.
   - `ofswap`: "B of A" = "A B" (replays the user's Acetaminophen answer).
   - `voice`: spoken / spelled-out forms on every card that uses each abbreviation.
+  - `extra`: extra words fail (Acetaminophen case), with the forgiven cases. `lgl`: LGL = Lown-Ganong-Levine.
   - `proto`: protocol data shape, acronym rules, and every protocol section typed as shown passes (both modes),
     live check stays ok, next word works.
   - `grade.test.js` was retired: it predates the verbatim cards.
@@ -373,6 +387,7 @@ grading of only the typed part (Magnesium Sulfate case). Handoff script; then "s
 (58 protocols from the 2026-27 packet), Drugs tab, Acronym; grader fixes found by the protocol text: "15 to 33 kg"
 in exact mode (refOf now reads a standalone "to"/dash between numbers as a range), and two typed words are no
 longer joined when the card itself has them side by side ("<70mm Hg" on a card that also says "mmHg").
+2026-12-05: extra words count as mistakes; LGL = Lown-Ganong-Levine.
 
 `nwacc.js` last results: verbatim 100%, swapped words 98.5%, wrong word 86.8%, word from later 83.3%, inserted
 word 93.9%.
