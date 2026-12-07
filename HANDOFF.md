@@ -31,7 +31,7 @@ Sections 0–3 are the procedure; 4–5 are the reference you'll need while chan
 
 | Thing | Where |
 |---|---|
-| Claude version (artifact) | slug `b4eff82c-d9f9-4038-a0e1-5061c9accc87`, https://claude.ai/artifact/PLtae1h23avPqFDEyhwaHL, title "Protocol Drill", shared **public** (publishing needs `shared_live:'public'` and `artifact_title:'Protocol Drill'`). Live version at last update: `1796514068-4e57`. |
+| Claude version (artifact) | slug `b4eff82c-d9f9-4038-a0e1-5061c9accc87`, https://claude.ai/artifact/PLtae1h23avPqFDEyhwaHL, title "Protocol Drill", shared **public** (publishing needs `shared_live:'public'` and `artifact_title:'Protocol Drill'`). Live version at last update: see the latest commit message. |
 | Artifact capabilities | `db` rules `[{path:"",read:"admin",write:"admin"},{path:"data/users/{self}",read:"interact",write:"interact"}]`, plus `user`. Each person's progress is the doc `data/users/<id>/state`. **Platform rule:** link viewers are "Viewers" and can never write the db, whatever the rules say (the tool also refuses to loosen rules on a public artifact). That's why the website exists. |
 | Website | https://aidelong00.github.io/protocol-drill/ (GitHub Pages, branch `main`, root). Repo **aidelong00/protocol-drill** (public). The Claude GitHub App is installed on the account, so `add_repo` with `access:"push"` works. |
 | Repo layout | `index.html` (built site), `config.js` (Firebase web config, public by design), `firebase.js` (bundled Firebase SDK: app, auth, firestore/lite), `manifest.webmanifest`, icons, `.nojekyll`, **`src/index.html` (the app source, same file as the artifact)**, `tools/` (build-web.py, fb-entry.js, setup.sh, run-tests.sh, tests/), this file. |
@@ -217,6 +217,13 @@ rename anything it searches for, update the script.
   small word *inside* a term in keys mode (`longAt`); canonRef never merges words into a small optional word
   (SO, e.g.); smallTypo leaves alone the card's pre-merge words and words of applicable spelled-out terms
   (`rawSet`, `longWords`); next word shows only the rest of a term once its first words are typed. Test: `voice`.
+- **≥ / ≤ without "or equal to" (2026-12-07, user's rule):** typing ">" (or "greater than") where the card has
+  "≥" (and "<" for "≤") is **accepted with a note**: "Correct, but check the sign" + "The card says “≥90” (greater
+  than or equal to), not “>90”." (`EQUIV` 'gte|gt','lte|lt'; `signNotes()` in `grade()` returns `g.signs`; the
+  extra-sign count lets ">" stand in for a spare "≥"). The other way round (≥ typed where the card has >) still
+  fails. The packet prints some ≥ as ">" with a drawn line under it; those five spots now read ≥ (S-126 SBP ≥100,
+  A-fib Rate ≥180, S-138 SBP ≥90 twice, S-163 Adjunct AICD firing ≥2), and `tools/protocols/build.py` detects the
+  underline. Tests: `sign`, `flow36`; v3/grade2/fix were updated to the new rule.
 - Abbreviation or spelled-out term are both fine. If both are given, the spelled-out part must be right
   ("supraventricular bradycardia (SVT)" fails).
 - Opposites are never typos: hyper/hypo, brady/tachy, incr/decr, inter/intra, and so on.

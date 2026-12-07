@@ -11,6 +11,12 @@ def inside_c(c, bb, pad=0):
     return bb[0] - pad <= cx <= bb[2] + pad and bb[1] - pad <= cy <= bb[3] + pad
 
 
+def underlined(page, c):
+    if not hasattr(page, '_ul'):
+        page._ul = [r for r in page.rects if r.get('fill') and (r['x1'] - r['x0']) < 15 and (r['bottom'] - r['top']) < 2.5]
+    return any(r['x0'] < c['x1'] - 1 and r['x1'] > c['x0'] + 1 and -4 <= r['top'] - c['bottom'] <= 3 for r in page._ul)
+
+
 def plines(page, chars):
     SY = '\u2021\u2020\u00a7*\u24b6\uf0b5'
     main = sorted([c for c in chars if c['size'] >= 7.5 and c['text'] not in SY], key=lambda c: (c['bottom'], c['x0']))
@@ -50,6 +56,8 @@ def plines(page, chars):
         txt = ''; prev = None
         for c in cs:
             ch = MAPCH.get(c['text'], c['text'])
+            if ch in '<>' and underlined(page, c):   # the packet prints some ≥/≤ as >/< with a line under them
+                ch = '\u2265' if ch == '>' else '\u2264'
             small = c['size'] < 7.5
             if small and ch.isdigit():
                 sub = c['bottom'] >= L['base'] - 1.2

@@ -23,7 +23,7 @@ check('albuterol two separate mistakes','moa','Albuterol',t=>t.replace('beta-2',
 check('albuterol three mistakes -> full','moa','Albuterol',t=>t.replace('beta-2','beta 1').replace('vital capacity','tidal capacity').replace('shifts potassium','shifts sodium'),3,[]);
 check('naloxone missing "in the brain"','moa','Naloxone',t=>t.replace(' in the brain',''),1,['Competitive inhibitor of opioid receptors in the brain.']);
 check('calcium "or" for "and/or"','moa','Calcium Chloride',t=>t.replace('and/or','or'),1);
-check('nitro wrong SBP sign','dose','Nitroglycerin',t=>t.replace('SBP ≥100','SBP >100'),1);
+check('nitro wrong SBP sign','dose','Nitroglycerin',t=>t.replace('SBP ≥100','SBP <100'),1);
 check('amiodarone wrong max','dose','Amiodarone',t=>t.replace('max 450 mg','max 400 mg'),1,['MR 150 mg q3-5 min (max 450 mg)']);
 check('fentanyl wrong IN max','dose','Fentanyl',t=>t.replace('150 mcg','100 mcg'),1);
 const r=check('midazolam CPAP dose wrong','dose','Midazolam',t=>t.replace('0.5-1 mg','1-2 mg'),1);

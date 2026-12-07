@@ -49,7 +49,8 @@ const C=[
  ['ind','Midazolam','Management of seizures, sedation pre cardioversion pre pacing, unable to tolerate CPAP, intubated patients with agitation, and agitated combative patients','keys',true],
  ['ind','Midazolam','Management of seizures, sedation pre cardioversion or pre pacing, unable to tolerate CPAP, intubated patients with agitation, and agitated or combative patients','keys',true],
  ['dose','Nitroglycerin','For discomfort/pain of cardiac origin if SBP >=100 mmHg, NTG 0.4 mg SL, MR q3-5 min. For CHF: If systolic BP >=100 but <150: NTG 0.4 mg SL, MR q3-5 min. If systolic BP >=150: NTG 0.8 mg SL, MR q3-5 min','keys',true],
- ['dose','Nitroglycerin','For discomfort/pain of cardiac origin if SBP >100 mmHg, NTG 0.4 mg SL, MR q3-5 min. For CHF: If systolic BP >=100 but <150: NTG 0.4 mg SL, MR q3-5 min. If systolic BP >=150: NTG 0.8 mg SL, MR q3-5 min','keys',false],
+ ['dose','Nitroglycerin','For discomfort/pain of cardiac origin if SBP >100 mmHg, NTG 0.4 mg SL, MR q3-5 min. For CHF: If systolic BP >=100 but <150: NTG 0.4 mg SL, MR q3-5 min. If systolic BP >=150: NTG 0.8 mg SL, MR q3-5 min','keys',true],   // > for ≥ is accepted (with a note)
+ ['dose','Nitroglycerin','For discomfort/pain of cardiac origin if SBP <100 mmHg, NTG 0.4 mg SL, MR q3-5 min. For CHF: If systolic BP >=100 but <150: NTG 0.4 mg SL, MR q3-5 min. If systolic BP >=150: NTG 0.8 mg SL, MR q3-5 min','keys',false],
  ['dose','Dextrose','D10 25 gm IV if BS >60 mg/dL. If patient remains symptomatic and BS remains <60 mg/dL, MR','keys',false],
  ['dose','Dextrose','D10 25 grams IV if BS <60 mg/dl. If patient remains symptomatic and BS remains <60 mg/dl, may repeat','keys',true],
  ['dose','Fentanyl','IV: up to 100 mcg IV, MR up to 50 mcg IV q5 min x2, maximum total dose 200 mcg IV. IN: up to 50 mcg IN, MR up to 50 mcg IN q15 min x2, max total dose 150 mcg IN','keys',true],

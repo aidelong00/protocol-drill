@@ -34,7 +34,8 @@ for(const id of ['contra','peds','ind']) for(const it of D(id).items){
   }
 }
 const F=I('peds','Fentanyl'), ft=displayText(F.a).replace(/[•◦]/g,' ');
-ok(!gradeItem(F,ft.replace('≥10 kg: Fentanyl IV','>10 kg: Fentanyl IV'),'keys').pass,'peds fentanyl > vs ≥ counts');
+{ const r=gradeItem(F,ft.replace('≥10 kg: Fentanyl IV','>10 kg: Fentanyl IV'),'keys'); ok(r.pass&&r.signs&&r.signs.length===1,'peds fentanyl > for ≥: accepted with a note'); }
+ok(!gradeItem(F,ft.replace('≥10 kg: Fentanyl IV','<10 kg: Fentanyl IV'),'keys').pass,'peds fentanyl < for ≥ fails');
 ok(gradeItem(F,ft.replace(/≥/g,'>='),'keys').pass,'>= accepted for ≥');
 ok(!gradeItem(F,ft.replace('Fentanyl IN per drug chart. MR at initial IN dose BHO','Fentanyl per drug chart. MR at initial dose BHO'),'keys').pass,'peds fentanyl missing IN route fails');
 const DX=I('peds','Dextrose'), dt=displayText(DX.a);

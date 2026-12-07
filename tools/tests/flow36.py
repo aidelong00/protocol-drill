@@ -1,0 +1,27 @@
+"""'≥' typed as '>' is accepted with a 'Watch the sign' note; the card text shows ≥ where the packet underlines >."""
+import json, re
+from playwright.sync_api import sync_playwright
+def ok(c,m): print(('PASS ' if c else 'FAIL ')+m)
+html=open('/home/claude/protocol-drill/index.html').read()
+P=json.loads(html.split('const PROTOS=')[1].split(';\n')[0])
+AF=next(p for p in P if p['num']=='S-127' and p['t']=='Atrial Fibrillation / Flutter')
+def plain(a): return re.sub(r'\s+',' ',re.sub(r'[•◦Ⓐ✪⁰¹²³⁴⁵⁶⁷⁸⁹‡†§*]',' ',a).replace('≥','>=').replace('≤','<=')).strip()
+with sync_playwright() as p:
+    b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox'])
+    pg=b.new_page(viewport={'width':390,'height':1000}); errs=[]; pg.on('pageerror',lambda e: errs.append(str(e)))
+    pg.goto('file:///home/claude/protocol-drill/index.html'); pg.wait_for_timeout(200)
+    pg.evaluate("()=>{ localStorage.clear(); localStorage.setItem('pdrill:v1',JSON.stringify({settings:{mode:'keys',auto:false,v:3,live:false,prot:true},progress:{},custom:[],mnem:{},mnemLast:{},updatedAt:Date.now()})); }")
+    pg.reload(); pg.wait_for_timeout(250)
+    pg.click('[data-act=protos]'); pg.wait_for_timeout(100); pg.click('[data-act=plist][data-grp=a]'); pg.wait_for_timeout(100)
+    pg.fill('#protoSearch','atrial'); pg.wait_for_timeout(100); pg.click('#protoList [data-act=study]'); pg.wait_for_timeout(150)
+    ok('Rate ≥180 and unstable' in pg.inner_text('#app'),'Review shows Rate ≥180')
+    pg.click('.actions [data-act=start]'); pg.wait_for_timeout(200)
+    ok(pg.inner_text('#drug').upper()=='ALS','ALS section')
+    t=plain(AF['parts'][0][2]).replace('Rate >=180','Rate >180'); ok('Rate >180' in t,'typed with > for ≥')
+    pg.fill('#ans',t); pg.dispatch_event('#ans','input'); pg.keyboard.press('Enter'); pg.wait_for_timeout(300)
+    fb=pg.inner_text('#fb')
+    ok('CHECK THE SIGN' in fb.upper(),'head: Correct, but check the sign: '+fb[:40].replace('\n',' | '))
+    ok('The card says “≥180” (greater than or equal to), not “>180”.' in fb,'note names the sign')
+    ok(pg.inner_text('#missTxt')=='0 missed','not a miss')
+    ok(not errs,'no page errors '+str(errs[:3]))
+    b.close()
