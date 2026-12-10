@@ -556,7 +556,10 @@ function gradeKeys(segs,text){
 const RCACHE = new Map();
 // phr: each comma/semicolon phrase is its own unit (classifications); a "Drug:" label starts a group its phrases stay in.
 // Mechanisms: an "and" that only joins things (where a comma would do) may be left out; "and/or" stays word for word.
-const andSkips=(ref,O,i)=>!!(O&&O.andok)&&ref.toks[i].t==='and'&&!ref.slash.has(i)&&!ref.slash.has(i-1);
+// Words you may leave out: in mechanisms, a joining "and"; anywhere, the "or" that ends a comma list ("hydrocarbons,
+// or liquid ingestions"). Never part of "and/or".
+const andSkips=(ref,O,i)=>{ const x=ref.toks[i]; if(ref.slash.has(i)||ref.slash.has(i-1)) return false;
+  return (x.t==='and'&&!!(O&&O.andok))||(x.t==='or'&&!!x.lor); };
 function refOf(answer,phr){
   const key=phr?'\u0001'+answer:answer;
   if(RCACHE.has(key)) return RCACHE.get(key);
@@ -574,6 +577,7 @@ function refOf(answer,phr){
   const rawToks=toks.map(x=>x.t);
   toks=canonRef(toks);
   const slash=new Set(); toks.forEach((x,i)=>{ if(x.sl&&i>0) slash.add(i-1); });
+  toks.forEach(x=>{ if(x.t==='or'&&/^or$/i.test(parts[x.wi])&&/,$/.test(near(x.wi,-1))) x.lor=true; });   // ", or" ending a list
   toks.forEach((x,i)=>{ if(i>0&&x.t===toks[i-1].t&&/^\(/.test(parts[x.wi])) x.opt=true; });
   const set=new Set(toks.map(x=>x.t)); const pairs=[];
   const rawSet=new Set(rawToks);
@@ -909,12 +913,26 @@ function gradePlain(answer,text,mode,opts){
   // protocol doesn't have counts as "or" for the nearest such "and".
   const orAnd=[];
   if(opts.andok){
-    const skippedAnds=[]; ref.toks.forEach((x,r)=>{ if(andSkips(ref,opts,r)) skippedAnds.push(r); });
+    const skippedAnds=[]; ref.toks.forEach((x,r)=>{ if(x.t==='and'&&andSkips(ref,opts,r)) skippedAnds.push(r); });
     let spare=user.filter(t=>t==='or').length-ref.toks.filter(x=>x.t==='or').length;
     for(let j=0;j<m&&spare>0&&skippedAnds.length;j++){
       if(user[j]!=='or'||usedU.has(j)) continue;
       spare--; orAnd.push(j); pass=false; missing.push('\u201cor\u201d for \u201cand\u201d');
       const x=before(j), near=x>=0?req[x]:0; const r=skippedAnds.reduce((b,c)=>Math.abs(c-near)<Math.abs(b-near)?c:b);
+      const t=ref.toks[r]; (t.wis||[t.wi]).forEach(wi=>{ words[wi].bad=true; });
+    }
+  }
+  // A list's last "or" may be left out ("hydrocarbons, liquid ingestions"), but "and" in its place changes the
+  // meaning. An "and" the card doesn't have counts as "and" for the nearest such "or" you didn't type.
+  const andOr=[];
+  if(!opts.lenient){
+    const pool=[]; ref.toks.forEach((x,r)=>{ if(x.t==='or'&&andSkips(ref,opts,r)) pool.push(r); });
+    let missOr=Math.min(pool.length,ref.toks.filter(x=>x.t==='or').length-user.filter(t=>t==='or').length);
+    let spare=user.filter(t=>t==='and').length-ref.toks.filter(x=>x.t==='and').length;
+    for(let j=0;j<m&&missOr>0&&spare>0&&pool.length;j++){
+      if(user[j]!=='and'||usedU.has(j)||slashAnd.includes(j)) continue;
+      const x=before(j), near=x>=0?req[x]:0; const r=pool.reduce((b,c)=>Math.abs(c-near)<Math.abs(b-near)?c:b);
+      pool.splice(pool.indexOf(r),1); missOr--; spare--; andOr.push(j); pass=false; missing.push('\u201cand\u201d for \u201cor\u201d');
       const t=ref.toks[r]; (t.wis||[t.wi]).forEach(wi=>{ words[wi].bad=true; });
     }
   }
@@ -967,7 +985,7 @@ function gradePlain(answer,text,mode,opts){
     if(wi>=0) (words[wi][key]=words[wi][key]||[]).push(label);
   };
   const anchorAt=j=>{ const x=before(j); const wi=x>=0?ref.toks[req[x]].wi:(pairs.length?ref.toks[req[pairs[0][0]]].wi:reqWords[0]); return posOf.has(wi)?posOf.get(wi):0; };
-  slashAnd.forEach(j=>anchors.push(anchorAt(j))); orAnd.forEach(j=>anchors.push(anchorAt(j))); strays.forEach(run=>anchors.push(anchorAt(run[0])));
+  slashAnd.forEach(j=>anchors.push(anchorAt(j))); orAnd.forEach(j=>anchors.push(anchorAt(j))); strays.forEach(run=>anchors.push(anchorAt(run[0]))); andOr.forEach(j=>anchors.push(anchorAt(j)));
   Object.keys(got).forEach(t=>{
     let extra=got[t]-(want[t]||0); if(extra<=0) return;
     for(let j=0;j<m&&extra>0;j++){ if(user[j]!==t||usedU.has(j)) continue; extra--; anchors.push(anchorAt(j)); markExtra(j,CRIT_LABEL[t]||t); }

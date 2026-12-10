@@ -54,7 +54,7 @@ repo gets the same merged file.
 2. `bash /home/claude/gh-site/tools/setup.sh`. This recreates `/home/claude/protocol-drill/index.html` (source),
    `/home/claude/web/` (build script and site files), `/home/claude/tests/` and `/home/claude/packet/cards.json`
    (test fixture). The tests and build script use these absolute paths.
-3. Check that the source is current: `get_artifact` on the slug. If the live version isn't `1796514068-4e57`, or
+3. Check that the source is current: `get_artifact` on the slug. If the live version isn't the one in the latest commit message (`1796932042-3ba2` at 2026-12-10), or
    isn't the one noted in the latest commit message, `read_artifact` it and save that HTML as the source
    (`/home/claude/protocol-drill/index.html` and `src/index.html`).
 4. Baseline: `bash /home/claude/gh-site/tools/run-tests.sh` (`node` argument = grading suites only, a few minutes;
@@ -233,6 +233,13 @@ rename anything it searches for, update the script.
 - An extra "and"/"or" joining a list is fine, except "IV and IO" for "IV/IO".
 - **Mechanisms only:** a joining "and" can be left out ("glucose, inhibits…"). Writing "or" in its place fails.
   "and/or" stays word for word. Show next word still shows the "and".
+- **The "or" that ends a comma list can be left out, on every card and protocol (2026-12-10, user's Activated
+  Charcoal case: "Caustic agents, hydrocarbons, liquid ingestions" for "…, hydrocarbons, or liquid ingestions").**
+  Writing "and" in its place fails ("“and” for “or”"), except on lenient (adverse-effect) cards. Only ", or"
+  (comma right before it); never part of "and/or". Show next word still shows the "or". Code: `x.lor` in `refOf`,
+  `andSkips`, the `andOr` block in `gradePlain`. 39 such "or"s (4 on cards, 35 in protocols). Test: `listor`.
+  (Claude extended it from the one card to every list "or" and told the user; a list-ending "and" outside
+  mechanisms is still required.)
 - Aspirin mechanism: "antipyretic and analgesic" may be swapped.
 - **Class cards:** comma phrases in any order. Flipping words inside a phrase passes with an order note (not a
   fail). Phrases must stay under their drug label. Bup-Nal: "partial opioid agonist" = "opioid partial agonist".
@@ -346,6 +353,7 @@ rename anything it searches for, update the script.
   - `ofswap`: "B of A" = "A B" (replays the user's Acetaminophen answer).
   - `voice`: spoken / spelled-out forms on every card that uses each abbreviation.
   - `extra`: extra words fail (Acetaminophen case), with the forgiven cases. `lgl`: LGL = Lown-Ganong-Levine.
+  - `listor`: every list-ending ", or" can be left out; "and" in its place fails. (`grade2` skips those "or"s.)
   - `proto`: protocol data shape, acronym rules, and every protocol section typed as shown passes (both modes),
     live check stays ok, next word works.
   - `grade.test.js` was retired: it predates the verbatim cards.
@@ -394,7 +402,7 @@ grading of only the typed part (Magnesium Sulfate case). Handoff script; then "s
 (58 protocols from the 2026-27 packet), Drugs tab, Acronym; grader fixes found by the protocol text: "15 to 33 kg"
 in exact mode (refOf now reads a standalone "to"/dash between numbers as a range), and two typed words are no
 longer joined when the card itself has them side by side ("<70mm Hg" on a card that also says "mmHg").
-2026-12-05: extra words count as mistakes; LGL = Lown-Ganong-Levine.
+2026-12-05: extra words count as mistakes; LGL = Lown-Ganong-Levine. 2026-12-10: a list-ending "or" may be left out.
 
 `nwacc.js` last results: verbatim 100%, swapped words 98.5%, wrong word 86.8%, word from later 83.3%, inserted
 word 93.9%.

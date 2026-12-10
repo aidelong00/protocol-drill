@@ -24,6 +24,7 @@ for(const d of BUILTIN) for(const it of d.items){ n++;
     const allLee=toks.every(x=>LEEWAY.keys.has(x));
     const g=grade(it.a,rest,'keys'); dropChecks++;
     // a dropped word can still be satisfied if the same word appears elsewhere more times than required; count check
+    if(w==='or'&&/,$/.test(words[i-1]||'')) return;   // the "or" ending a comma list may be left out (listor.test.js)
     if(allLee) ok(g.pass,`${d.id} ${it.d}: dropping leeway "${w}" should pass`);
     else if(g.pass&&!(d.id==='ind'&&it.d==='Adenosine')&&!(d.id==='class'&&it.d==='Aspirin'&&w==='(NSAID)')&&!(d.id==='notes'&&/^(normal|saline)$/.test(w))){ const cntRef=norm(t).filter(x=>x===toks[0]).length; if(cntRef<2) ok(false,`${d.id} ${it.d}: dropping "${w}" still passed`); }
   });
