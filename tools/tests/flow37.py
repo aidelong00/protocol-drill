@@ -43,7 +43,7 @@ with sync_playwright() as p:
     name=pg.inner_text('#drug'); print('first card:',name)
     pg.fill('#ans','QQQ'); pg.keyboard.press('Enter'); pg.wait_for_timeout(400)
     fb=pg.inner_text('.fb'); print('miss:',fb[:220].replace('\n',' | '))
-    ok(fb.count(' · ')>0 and fb.count(fb.split(' · ')[1])==1,'the key shows once on a miss')
+    if ' · ' in fb: ok(fb.count(fb.split(' · ')[1])==1,'the key shows once on a miss')   # (a drug with one effect has no " · ")
     ok('1 mistake: retype the whole answer' in fb.lower() and 'letter 1' in fb and 'extra' in fb,'a wrong answer: retype the whole thing, letters named')
     pg.screenshot(path='/home/claude/tests/acr_miss.png',clip={'x':0,'y':0,'width':390,'height':900})
     want=pg.inner_text('.fb-ans').strip(); pg.fill('#ans',want.replace(' ','')); pg.keyboard.press('Enter'); pg.wait_for_timeout(400)

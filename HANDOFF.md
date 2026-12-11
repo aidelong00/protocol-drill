@@ -271,6 +271,12 @@ rename anything it searches for, update the script.
   "extra “X”"; a miss is `special` (retype the whole thing). No mistake warning, no cut-off, no "count as
   correct" link, no Show mnemonic; Show next word gives the next letter (`acrNext`). Review intro is `deck.lede`.
   Tests: `acr`, `flow37`.
+  **Changing the order after the answer shows (2026-12-11, user's request):** on the answer screens (right or
+  missed) an "Order for this drug" panel (`acrPanel`): Book order / A–Z / Mine, and for Mine your mnemonic with
+  Edit, or a box to write one (Enter saves; Delete). It uses the same saved choice and the same `mnview` /
+  `mnedit` / `mnsave` / `mndelete` actions as the Adverse effects mnemonic panel; `repaintMn()` repaints the whole
+  card for acronym cards, so the answer letters and the card hint switch at once and what you typed stays. A saved
+  mnemonic that spells out fewer than half the effects says so (book order is used; `mnemonicPicks`). Test: `flow38`.
 - Notes: bullets in any order. Contraindications "None" and peds "NA" accept variants (`NONE_OK`/`NA_OK`).
 - Indications: protocol numbers when "Ask for protocol numbers" is on. Numbers only is fine; extra numbers are flagged.
 - "Count my answer as correct (the grader missed a synonym)": when used on the run's only miss, it undoes the run's fail.
@@ -398,7 +404,7 @@ rename anything it searches for, update the script.
   - 25/26: one-step fix. 27: drug boxes. 28: warning switch. 29: Show answer. 30: cut-off (replays the user's
     Magnesium Sulfate typing). 31: Skip for now. 32: drill one thing from Review.
     34: opening a deck and backing out leaves no "In progress 0/x". 37: Memorize acronyms (row, views, Review, miss,
-    run kept after switching a view).
+    run kept after switching a view). 38: changing the order / mnemonic after the answer shows.
 - **Sync:** `web1` (one device), `web3` (two devices), `art2dev` (Claude version, two devices), `migrate`
   (old run keys). `web2` takes screenshots.
 - `livecal.js` replays the Calcium Chloride skipped-words case.

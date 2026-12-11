@@ -201,6 +201,7 @@ input.shake{animation:shake .32s}
 .tab-row .row-title{font-size:19px}
 .mn-panel{border:1px solid var(--rule);background:var(--card);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:10px}
 .seg.small button{font-size:13px;padding:7px 11px}
+.acr-panel{margin-top:12px}
 .mn-letters{margin:0;font:800 26px/1.2 var(--font-display);font-stretch:112%;letter-spacing:.12em;word-spacing:.15em}
 .mn-text{margin:0;font-size:18px;font-weight:700}
 .nw-hint{margin:0;font-size:15px;color:var(--ink);background:color-mix(in srgb,var(--hl) 35%,transparent);border-radius:8px;padding:8px 12px}
@@ -1326,16 +1327,20 @@ function mnemonicLetters(items,az){
 // Each word of your mnemonic picks the effect it stands for (first letters, then the closest start;
 // ties go to book order). A mnemonic written as capitals only ("FSDNHFSP") counts letter by letter.
 // If it doesn't spell out at least half of the effects, book order is used.
-function mnemonicOrder(items,view,mine){
-  if(view==='az') return items.slice().sort((x,y)=>x.localeCompare(y,undefined,{sensitivity:'base'}));
-  if(view==='mine'&&mine&&String(mine).trim()){
-    const caps=!/[a-z]/.test(mine); const keys=[];
+// the effects your mnemonic picks out, in its order (may be fewer than all of them)
+function mnemonicPicks(items,mine){
+  if(!mine||!String(mine).trim()) return [];
+  { const caps=!/[a-z]/.test(mine); const keys=[];
     String(mine).split(/[^A-Za-z0-9']+/).filter(w=>/^[A-Za-z]/.test(w)).forEach(w=>{ if(caps&&w.length>1) w.replace(/[^A-Za-z]/g,'').split('').forEach(c=>keys.push(c)); else keys.push(w); });
     const lcp=(a,b)=>{ a=a.toLowerCase(); b=b.toLowerCase(); let k=0; while(k<a.length&&k<b.length&&a[k]===b[k]) k++; return k; };
     const left=items.map((x,i)=>i); const out=[];
     for(const w of keys){ let best=-1,bl=0; left.forEach((i,li)=>{ const l=lcp(w,items[i].trim()); if(l>bl){ bl=l; best=li; } }); if(best>=0){ out.push(items[left[best]]); left.splice(best,1); } }
-    if(out.length*2>=items.length) return out.concat(left.map(i=>items[i]));
+    return out;
   }
+}
+function mnemonicOrder(items,view,mine){
+  if(view==='az') return items.slice().sort((x,y)=>x.localeCompare(y,undefined,{sensitivity:'base'}));
+  if(view==='mine'){ const out=mnemonicPicks(items,mine); if(out.length&&out.length*2>=items.length) return out.concat(items.filter(x=>!out.includes(x))); }
   return items.slice();
 }
 // Acronym: the first letter of every line of an answer. A line that starts with a number shows the whole number
@@ -2518,6 +2523,19 @@ function paintMnem(){
   panel.hidden=false;
 }
 
+// Memorize acronyms: once the answer shows, change the order for this drug (book order, A–Z or your own mnemonic) or
+// write / edit your mnemonic (user's request). It's the same saved choice the Adverse effects deck's mnemonic uses.
+function acrPanel(item){
+  const mine=(store.mnem&&store.mnem[item.d])||'', v=pres().mnView==='mine'&&!mine?'mine':acrView(item.d);   // "Mine" with nothing saved yet: the box to write one
+  const tab=(k,l)=>`<button role="radio" aria-checked="${v===k}" data-act="mnview" data-v="${k}">${l}</button>`;
+  let body;
+  const fits=!mine||mnemonicPicks(item.fx,mine).length*2>=item.fx.length;
+  if(v==='mine'&&mine&&!pres().mnEdit) body=`<p class="mn-text">${esc(mine)}</p>${fits?'':'<p class="fb-small">This doesn\u2019t spell out at least half of the effects, so book order is used until you change it.</p>'}<button class="link" data-act="mnedit">Edit my mnemonic</button>`;
+  else if(v==='mine') body=`<label for="mnInput" class="sr-only">Your mnemonic</label><input type="text" id="mnInput" value="${esc(mine)}" placeholder="Words or letters, e.g. Happy Dogs Never Tremble" autocomplete="off"><div class="actions"><button class="btn small" data-act="mnsave">Save mnemonic</button>${mine?'<button class="btn small" data-act="mndelete">Delete</button>':''}</div>`;
+  else body=`<p class="fb-small">${esc(item.d)} is in ${v==='az'?'A\u2013Z order':'book order'} from now on, here and in Adverse effects.</p>`;
+  return `<div class="mn-panel acr-panel"><p class="fb-small"><b>Order for this drug</b></p><div class="seg small" role="radiogroup" aria-label="Acronym order">${tab('book','Book order')}${tab('az','A\u2013Z')}${tab('mine','Mine')}</div>${body}</div>`;
+}
+function repaintMn(){ if(curItem().acr) paint(); else paintMnem(); }
 function paintFeedback(){
   const fb=document.getElementById('fb'); const item=curItem(); const mode=store.settings.mode;
   const note=item.n?`<p class="fb-note">${esc(item.n)}</p>`:'';
@@ -2537,7 +2555,7 @@ function paintFeedback(){
     const hk=run.last.hintKind; const used={mnemonic:'the mnemonic',both:'the mnemonic and “Show next word”',acronym:'the acronym','acronym+next':'the acronym and “Show next word”'}[hk]||'“Show next word”';
     const hintNote=hinted?`<p class="fb-small">You used ${used}, so this counts as a miss and comes back later.${run.redoNext?' Next: type it once more from memory.':''}</p>`:'';
     const si=shownItem(item);
-    fb.innerHTML=`<div class="fb ${hinted||assisted?'redo':'ok'}"><div class="fb-head">${head}</div><p class="fb-ans">${si===item?answerHTML(item,g):answerHTML(si,gradeItem(si,run.last.text,mode))}</p>${prot}${ord}${sgn}${hintNote}${assistNote}${note}</div>`;
+    fb.innerHTML=`<div class="fb ${hinted||assisted?'redo':'ok'}"><div class="fb-head">${head}</div><p class="fb-ans">${si===item?answerHTML(item,g):answerHTML(si,gradeItem(si,run.last.text,mode))}</p>${prot}${ord}${sgn}${hintNote}${assistNote}${note}${item.acr?acrPanel(item):''}</div>`;
     return;
   }
   const fx=normFix(run.fix); const cur=fx.targets[fx.i];
@@ -2599,7 +2617,8 @@ function paintFeedback(){
       if(cur.prot) protTaskOut=protTask.replace(/<\/div>$/,line(whyP)+'</div>');
     }
   }
-  fb.innerHTML=`<div class="fb miss"><div class="fb-head">${head}</div>${list}<p class="fb-ans">${shownHTML}</p>${still}${protLine}${ordMiss}${you}${note}${task}${protTaskOut}${redoNote}${over}</div>`;
+  fb.innerHTML=`<div class="fb miss"><div class="fb-head">${head}</div>${list}<p class="fb-ans">${shownHTML}</p>${still}${protLine}${ordMiss}${you}${note}${item.acr?acrPanel(item):''}${task}${protTaskOut}${redoNote}${over}</div>`;
+  if(item.acr){ const mi=fb.querySelector('#mnInput'), sv=fb.querySelector('[data-act=mnsave]'); if(mi&&sv) mi.addEventListener('keydown',e=>{ if(e.key==='Enter'&&!e.isComposing){ e.preventDefault(); sv.click(); } }); }
 }
 
 function paint(){
@@ -3026,16 +3045,16 @@ app.addEventListener('click',e=>{
       const v=b.dataset.v; pres().mnView=v; pres().mnEdit=false;
       if(v!=='mine'){ store.settings.mnemView=v; touch(); }
       rememberView(curItem().d,v); saveRun();
-      paintMnem(); break;
+      repaintMn(); break;
     }
-    case 'mnedit': pres().mnEdit=true; paintMnem(); const mi=document.getElementById('mnInput'); if(mi) mi.focus(); break;
+    case 'mnedit': pres().mnEdit=true; repaintMn(); const mi=document.getElementById('mnInput'); if(mi) mi.focus(); break;
     case 'mnsave': {
       const v=(document.getElementById('mnInput').value||'').trim(); const d=curItem().d;
       store.mnem=store.mnem||{};
       if(v) store.mnem[d]=v; else delete store.mnem[d];
-      touch(); pres().mnEdit=false; pres().mnView=v?'mine':null; if(v) rememberView(d,'mine'); else if(store.mnemLast&&store.mnemLast[d]==='mine') rememberView(d,null); paintMnem(); break;
+      touch(); pres().mnEdit=false; pres().mnView=v?'mine':null; if(v) rememberView(d,'mine'); else if(store.mnemLast&&store.mnemLast[d]==='mine') rememberView(d,null); repaintMn(); break;
     }
-    case 'mndelete': { store.mnem=store.mnem||{}; delete store.mnem[curItem().d]; if(store.mnemLast&&store.mnemLast[curItem().d]==='mine') rememberView(curItem().d,null); touch(); pres().mnEdit=false; pres().mnView=null; paintMnem(); break; }
+    case 'mndelete': { store.mnem=store.mnem||{}; delete store.mnem[curItem().d]; if(store.mnemLast&&store.mnemLast[curItem().d]==='mine') rememberView(curItem().d,null); touch(); pres().mnEdit=false; pres().mnView=null; repaintMn(); break; }
     case 'restart': if(arm(b,'restart','Tap again to restart')){ const d=run.deckId; if(run.one) startOne(d,run.ids[0]); else { dropRun(d); startDeck(d,true); } } break;
     case 'drillone': startOne(id,+b.dataset.i); break;
     case 'review': ui.screen='study'; ui.deckId=id; render(); window.scrollTo({top:0}); break;
