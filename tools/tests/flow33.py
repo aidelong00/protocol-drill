@@ -29,7 +29,7 @@ with sync_playwright() as p:
     # Drugs
     pg.click('[data-act=drugs]'); pg.wait_for_timeout(150)
     ok(pg.inner_text('h1').lower()=='drugs','Drugs screen: '+pg.inner_text('h1'))
-    ok(pg.query_selector('[data-act=cards]') is not None and len(pg.query_selector_all('[data-act=start]'))==8,'drug cards row + 8 medication decks')
+    ok(pg.query_selector('[data-act=cards]') is not None and len(pg.query_selector_all('[data-act=start]'))==9,'drug cards row + 8 medication decks + Memorize acronyms')
     pg.click('[data-act=cards]'); pg.wait_for_timeout(150)
     ok('Drugs' in pg.inner_text('.back'),'drug card list goes back to Drugs')
     pg.click('[data-act=start][data-id="card:Adenosine"]'); pg.wait_for_timeout(200)

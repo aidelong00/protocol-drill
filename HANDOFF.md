@@ -259,6 +259,18 @@ rename anything it searches for, update the script.
   fail). Phrases must stay under their drug label. Bup-Nal: "partial opioid agonist" = "opioid partial agonist".
 - Adverse effects: any order, lenient. Mnemonic views (book / A–Z / custom). Show answer lists them in the view
   last used for that drug.
+- **Memorize acronyms (2026-12-11, user's request):** a deck that's a subsection of Adverse effects on the Drugs tab
+  (row right under it, indented with a connector: `.row-sub`; deck `ACR_DECK`, id `acr`, `sub:'adv'`, not in
+  `BUILTIN` so VOCAB/tests that loop over BUILTIN don't see it; in `decks()` and `BY_ID`). One card per drug (25):
+  type the first letter of each adverse effect, **in the view you last used for that drug** (user's choice: book
+  order, A–Z, or your own mnemonic's order; book order if you never switched, the global mnemView setting doesn't
+  apply): `acrView(d)`, `acrList(it)`. Item getters `a` (letters), `hint` ("First letter of each adverse effect, in
+  A–Z order"; the card shows `item.hint` over the deck hint) and `n` (the effects in that order, shown after
+  checking and on Review). `sig` uses the effects, not the letters, so switching views doesn't restart a run.
+  Grading `gradeAcr` (CORE): letters in order, spaces/case/punctuation ignored, missing named "letter 5 “H”", extra
+  "extra “X”"; a miss is `special` (retype the whole thing). No mistake warning, no cut-off, no "count as
+  correct" link, no Show mnemonic; Show next word gives the next letter (`acrNext`). Review intro is `deck.lede`.
+  Tests: `acr`, `flow37`.
 - Notes: bullets in any order. Contraindications "None" and peds "NA" accept variants (`NONE_OK`/`NA_OK`).
 - Indications: protocol numbers when "Ask for protocol numbers" is on. Numbers only is fine; extra numbers are flagged.
 - "Count my answer as correct (the grader missed a synonym)": when used on the run's only miss, it undoes the run's fail.
@@ -369,6 +381,7 @@ rename anything it searches for, update the script.
   - `extra`: extra words fail (Acetaminophen case), with the forgiven cases. `lgl`: LGL = Lown-Ganong-Levine.
   - `listor`: every list-ending ", or" can be left out; "and" in its place fails. (`grade2` skips those "or"s.)
   - `mgdl`: mg/dL optional on every card and protocol section that has it.
+  - `acr`: acronym grading and next letter.
   - `drugname`: every dose box passes with its own drug name left out or added; concentration, D10, other drugs count.
   - `proto`: protocol data shape, acronym rules, and every protocol section typed as shown passes (both modes),
     live check stays ok, next word works.
@@ -384,7 +397,8 @@ rename anything it searches for, update the script.
   - 19: drafts. 20/21: retype fixes and protocols. 22: skip warn/stop. 23: streak and back button.
   - 25/26: one-step fix. 27: drug boxes. 28: warning switch. 29: Show answer. 30: cut-off (replays the user's
     Magnesium Sulfate typing). 31: Skip for now. 32: drill one thing from Review.
-    34: opening a deck and backing out leaves no "In progress 0/x".
+    34: opening a deck and backing out leaves no "In progress 0/x". 37: Memorize acronyms (row, views, Review, miss,
+    run kept after switching a view).
 - **Sync:** `web1` (one device), `web3` (two devices), `art2dev` (Claude version, two devices), `migrate`
   (old run keys). `web2` takes screenshots.
 - `livecal.js` replays the Calcium Chloride skipped-words case.
@@ -419,7 +433,7 @@ grading of only the typed part (Magnesium Sulfate case). Handoff script; then "s
 (58 protocols from the 2026-27 packet), Drugs tab, Acronym; grader fixes found by the protocol text: "15 to 33 kg"
 in exact mode (refOf now reads a standalone "to"/dash between numbers as a range), and two typed words are no
 longer joined when the card itself has them side by side ("<70mm Hg" on a card that also says "mmHg").
-2026-12-05: extra words count as mistakes; LGL = Lown-Ganong-Levine. 2026-12-10: a list-ending "or" may be left out; mg/dL optional; a dose box's own drug name optional.
+2026-12-05: extra words count as mistakes; LGL = Lown-Ganong-Levine. 2026-12-10: a list-ending "or" may be left out; mg/dL optional; a dose box's own drug name optional. 2026-12-11: Memorize acronyms deck.
 
 `nwacc.js` last results: verbatim 100%, swapped words 98.5%, wrong word 86.8%, word from later 83.3%, inserted
 word 93.9%.

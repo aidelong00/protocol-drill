@@ -211,6 +211,10 @@ textarea.warnb{border-color:#E09A2C;box-shadow:0 0 0 3px color-mix(in srgb,#E09A
 .fb.redo{border-left:5px solid #E09A2C}
 .fb.redo .fb-head{color:#B26A00}
 .row-icon{flex-direction:row;align-items:center;gap:12px}
+.row.row-sub{border-top:1px dashed var(--rule)}
+.row.row-sub .row-main{padding-left:40px}
+.row.row-sub .row-main::before{content:'';position:absolute;left:20px;top:0;height:50%;width:11px;border-left:2px solid var(--rule);border-bottom:2px solid var(--rule);border-bottom-left-radius:7px}
+.row.row-sub .row-title{font-size:17px}
 .row-text{display:flex;flex-direction:column;gap:7px;min-width:0}
 .dc-icon{position:relative;flex:none;width:26px;height:34px;border-radius:5px;border:1.5px solid var(--rule);background:var(--card);overflow:hidden}
 .dc-icon::after{content:"";position:absolute;left:0;right:0;top:2px;height:5px;background:radial-gradient(circle,var(--bg) 0 1.6px,transparent 2px) center/7px 5px repeat-x}
@@ -1069,7 +1073,29 @@ function inSeq(toks,i,seqs,eq){
   return false;
 }
 const optsOf=item=>({any:!!item.any,lenient:!!item.lenient,eff:!!item.eff,alt:item.alt||null,phr:!!item.phr,andok:!!item.andok,dn:item.dn?drugToks(item.d):null});
+// Memorize acronyms: the letters, in order. Spaces, case and punctuation don't matter. A miss means retyping the
+// whole thing (it's short), so it's "special" like None/NA.
+function gradeAcr(item,text){
+  const parts=String(item.a).split(/(\s+)/).filter(w=>w!=='');
+  const L=[], at=[]; parts.forEach((w,pi)=>{ if(w.trim()){ L.push(w.trim().toUpperCase()); at.push(pi); } });
+  const U=String(text).toUpperCase().replace(/[^A-Z0-9]/g,'').split('');
+  const n=L.length, m=U.length, T=Array.from({length:n+1},()=>new Array(m+1).fill(0));
+  for(let i=n-1;i>=0;i--) for(let j=m-1;j>=0;j--) T[i][j]=L[i]===U[j]?T[i+1][j+1]+1:Math.max(T[i+1][j],T[i][j+1]);
+  const hit=new Array(n).fill(false), usedU=new Array(m).fill(false); let i=0,j=0;
+  while(i<n&&j<m){ if(L[i]===U[j]&&T[i][j]===T[i+1][j+1]+1){ hit[i]=usedU[j]=true; i++; j++; } else if(T[i+1][j]>=T[i][j+1]) i++; else j++; }
+  const words=parts.map(w=>({w,req:!!w.trim(),ok:true})), missing=[];
+  L.forEach((c,k)=>{ if(!hit[k]){ words[at[k]].ok=false; missing.push(`letter ${k+1} \u201c${c}\u201d`); } });
+  const extra=U.filter((c,q)=>!usedU[q]); if(extra.length) missing.push(`extra \u201c${extra.join('')}\u201d`);
+  const pass=!missing.length;
+  return {pass,res:[{k:false,parts:words}],missing,order:[],mistakes:pass?[]:[{words:[at[0]]}],special:!pass};
+}
+function acrNext(item,text){
+  const L=String(item.a).split(/\s+/).filter(Boolean), U=String(text).toUpperCase().replace(/[^A-Z0-9]/g,'');
+  let k=0; while(k<U.length&&k<L.length&&U[k]===L[k].toUpperCase()) k++;
+  return k<L.length?L[k]:null;
+}
 function gradeItem(item,text,mode){
+  if(item.acr) return gradeAcr(item,text);
   if(item.none||item.na){
     const raw=norm(text), t=raw.filter(x=>x!=='a'&&x!=='an'&&x!=='the').join(' ');
     const okSet=item.none?NONE_OK:NA_OK;
@@ -1111,7 +1137,7 @@ function refSlice(ref,ta,tb){
 }
 function refWord(ref,ti){ const x=ref.toks[ti]; return (x.wis||[x.wi]).map(wi=>ref.parts[wi]).join(' ').replace(/^[^\w\u2265\u2264<>]+|[^\w%]+$/g,''); }
 function liveCheck(item,text,mode){
-  if(item.none||item.na||parseAnswer(item.a).some(s=>s.k)) return {state:'ok'};
+  if(item.acr||item.none||item.na||parseAnswer(item.a).some(s=>s.k)) return {state:'ok'};
   const ref=refOf(item.a,item.phr); const lee=LEEWAY[mode];
   const O=optsOf(item); const U0=userToks(String(text).replace(/\S+$/,''),ref,lee,O);
   // A term still being spelled out ("non steroidal anti ..." before "drug") isn't a mistake yet.
@@ -1224,6 +1250,7 @@ function liveCheck(item,text,mode){
 
 /* ---- Show next word ---- */
 function nextWord(item,text,mode){
+  if(item.acr) return acrNext(item,text);
   if(item.none) return 'None';
   if(item.na) return 'NA';
   const ref=refOf(item.a,item.phr); const lee=LEEWAY[mode];
@@ -1789,6 +1816,23 @@ function parseSrc(src){
 }
 function customDeck(c){ return {id:c.id,title:c.title,short:c.title,ask:c.ask||'Answer',ph:'Type the answer',unit:'cards',items:parseSrc(c.src).items,custom:true}; }
 const BY_ID={}; BUILTIN.forEach(d=>{ BY_ID[d.id]=d; d.items.forEach(it=>{ it.sec=d.id; }); });
+// Memorize acronyms (a subsection of Adverse effects, user's request 2026-12-11): the first letter of each adverse
+// effect, in the view you last used for that drug: book order, A–Z, or your own mnemonic's order (user's choice);
+// book order if you never switched. The letters follow the view, so `a`, `hint` and `n` are worked out when read.
+function acrView(d){
+  const mine=store.mnem&&store.mnem[d], last=store.mnemLast&&store.mnemLast[d];
+  if(last&&(last!=='mine'||mine)) return last;
+  return mine?'mine':'book';
+}
+const acrList=it=>mnemonicOrder(it.fx,acrView(it.d),store.mnem&&store.mnem[it.d]);
+const ACR_IN={book:'in book order',az:'in A\u2013Z order',mine:'in the order of your mnemonic'};
+const ACR_DECK={id:'acr',sub:'adv',title:'Memorize acronyms',short:'Acronyms',ask:'Adverse Effects Acronym',ph:'Type the letters',unit:'drugs',
+  lede:'The first letter of each adverse effect, in the order you last used for each drug (book order, A\u2013Z or your own mnemonic). Get these down and the effects come easier.',
+  items:ADV.map(([d,a,mn])=>({d,fx:mn,acr:1,nw:1,sec:'acr',
+    get a(){ return acrList(this).map(x=>x.trim().charAt(0).toUpperCase()).join(' '); },
+    get hint(){ return `First letter of each adverse effect, ${ACR_IN[acrView(this.d)]}`; },
+    get n(){ return acrList(this).join(' \u00b7 '); }}))};
+BY_ID.acr=ACR_DECK;
 // Drug cards: every section of one P-115 card, in card order.
 const DRUGS=IND.map(r=>r[0]).slice().sort((x,y)=>x.localeCompare(y));
 const baseOf=n=>n.startsWith('Epinephrine')?'Epinephrine':n;
@@ -1809,7 +1853,7 @@ function cardDeck(name){
   const deck={id:'card:'+name,title:name,short:splitName(name).name,ask:'',ph:'Type the answer',unit:'sections',items,card:true,ordered:true};
   CARD_CACHE.set(name,deck); return deck;
 }
-function decks(){ return BUILTIN.concat(PDECKS,store.custom.map(customDeck)); }
+function decks(){ return BUILTIN.concat([ACR_DECK],PDECKS,store.custom.map(customDeck)); }
 function deckById(id){
   if(id&&id.startsWith('card:')){ const n=id.slice(5); return DRUGS.includes(n)?cardDeck(n):null; }
   if(id&&id.startsWith('proto:')) return protoDeck(id.slice(6));
@@ -1914,7 +1958,7 @@ function backFor(deck){
 }
 const backBtn=deck=>{ const b=backFor(deck); return `<button class="back" data-act="${b.act}"${b.grp?` data-grp="${b.grp}"`:''}><span class="chev" aria-hidden="true">‹</span>${esc(b.label)}</button>`; };
 function goBack(deck){ const b=backFor(deck); ui.screen=b.act==='plist'?'plist':b.act; if(b.grp) ui.grp=b.grp; }
-function sig(deck){ let h=5381; const s=deck.items.map(i=>i.d+'\u0000'+(i.c||'')+'\u0000'+i.a).join('\u0001'); for(let i=0;i<s.length;i++) h=((h<<5)+h+s.charCodeAt(i))|0; return String(h); }
+function sig(deck){ let h=5381; const s=deck.items.map(i=>i.d+'\u0000'+(i.c||'')+'\u0000'+(i.acr?i.fx.join('|'):i.a)).join('\u0001'); for(let i=0;i<s.length;i++) h=((h<<5)+h+s.charCodeAt(i))|0; return String(h); }
 
 /* ---------- Runs ---------- */
 const rk=id=>'pdrill:run:'+id;
@@ -2022,7 +2066,7 @@ const cardIcon=name=>progIcon('card:'+name);
 function status(deck){ return progStatus(deck); }
 
 function homeRow(deck){
-  return `<div class="row">
+  return `<div class="row${deck.sub?' row-sub':''}">
     <button class="row-main row-icon" data-act="start" data-id="${esc(deck.id)}">${timerHTML(deck.id)}${progIcon(deck.id)}<span class="row-text">
       <span class="row-title">${esc(deck.title)}</span>
       <span class="row-meta">${deck.items.length} ${deck.unit} ${status(deck)}</span>
@@ -2091,7 +2135,7 @@ function renderDrugs(){
   </section>
   <section>
     <h2 class="sect">Medication list</h2>
-    <div class="list">${BUILTIN.map(homeRow).join('')}</div>
+    <div class="list">${BUILTIN.map(d=>homeRow(d)+(d.id===ACR_DECK.sub?homeRow(ACR_DECK):'')).join('')}</div>
   </section>`;
 }
 
@@ -2396,7 +2440,7 @@ function paintLive(){
 // Stopping partway (Show answer, or Check while the mistake warning is showing) isn't finishing: only what you've
 // typed is graded, the part you haven't reached yet isn't a mistake, and you keep going from where you left off.
 function partialInfo(item,text,mode){
-  if(!item||item.any||item.none||item.na||typeof item.a!=='string'||parseAnswer(item.a).some(s=>s.k)) return null;
+  if(!item||item.acr||item.any||item.none||item.na||typeof item.a!=='string'||parseAnswer(item.a).some(s=>s.k)) return null;
   const g=gradeItem(item,text,mode); if(g.pass||!g.res||g.res.length!==1||!g.res[0].parts) return null;
   // where you got to: the same nearby-first reading as "Show next word" (a word that comes again later doesn't count)
   const ref=refOf(item.a,item.phr), lee=LEEWAY[mode], O=optsOf(item);
@@ -2527,7 +2571,7 @@ function paintFeedback(){
   const allMissing=mainMissing.concat(protMissing);
   const list=allMissing.length?`<p class="fb-small">Missing or wrong: ${esc(allMissing.slice(0,10).join(', '))}${allMissing.length>10?'…':''}</p>`:'';
   const you=run.last.text.trim()?`<p class="fb-small">You wrote: ${esc(run.last.text)}${needProt(item)?` · Protocols: ${esc(run.last.prot||'')}`:''}</p>`:'';
-  const over=typed&&!run.retried?`<button class="link" data-act="override">Count my answer as correct (the grader missed a synonym)</button>`:'';
+  const over=typed&&!run.retried&&!item.acr?`<button class="link" data-act="override">Count my answer as correct (the grader missed a synonym)</button>`:'';
   const ordMiss=run.last.text.trim()&&lg.orderFail&&lg.order&&lg.order.length?`<p class="fb-order"><b>Out of order.</b> P-115 says: ${lg.order.map(o=>'“'+esc(o)+'”').join(', ')}</p>`:'';
   const top=cur.kind!=='full';   // retyping just a part or the protocols: that box is highlighted, the full answer above is bold
   const protLine=item.p?`<p class="fb-prot"><b>Protocols:</b> ${protHTML(item,pr,top)}</p>`:'';
@@ -2579,7 +2623,7 @@ function paint(){
     document.getElementById('sub').textContent=nm.sub;
   }
   document.getElementById('ctx').textContent=item.c||'';
-  const hint=document.getElementById('cardHint'); hint.textContent=sd.hint||''; hint.hidden=!sd.hint;
+  const hint=document.getElementById('cardHint'), ht=item.hint||sd.hint||''; hint.textContent=ht; hint.hidden=!ht;
   document.getElementById('revisit').innerHTML=run.phase!=='retype'&&run.missCount[run.cur]&&!p.redo?'<span class="chip miss">Missed earlier</span>':'';
   document.getElementById('lbl').textContent='';
   const pe=protEl(); document.getElementById('protRow').hidden=!needProt(item);
@@ -2863,14 +2907,14 @@ function renderStudy(){
   const items=deck.items.map(it=>{
     const g=parseAnswer(it.a).map(s=>s.k?`<mark class="k">${esc(s.disp)}</mark>`:esc(s.s)).join('');
     const ac=it.ac?`<span class="c">Acronym: ${esc(acronymOf(it.a).join(' '))}</span>`:'';
-    const mn=it.mn?`<span class="c">Mnemonic: ${esc(mnemonicLetters(it.mn,false))}${store.mnem&&store.mnem[it.d]?' · Mine: '+esc(store.mnem[it.d]):''}</span>`:'';
+    const mn=it.mn?`<span class="c">Mnemonic: ${esc(mnemonicLetters(it.mn,false))}${store.mnem&&store.mnem[it.d]?' · Mine: '+esc(store.mnem[it.d]):''}</span>`:it.acr?`<span class="c">${esc(it.n)}</span>`:'';
     return `<li><div class="q-row"><span class="q">${esc(itemLabel(deck,it))}</span><button class="btn small" data-act="drillone" data-id="${esc(deck.id)}" data-i="${deck.items.indexOf(it)}" aria-label="Drill just ${esc(itemLabel(deck,it))}">Drill</button></div>${it.c?`<span class="c">${esc(it.c)}</span>`:''}<span class="a">${g}</span>${it.p?`<span class="c">Protocols: ${esc(it.p.join(', '))}</span>`:''}${ac}${mn}${it.n?`<span class="c">${esc(it.n)}</span>`:''}</li>`;
   }).join('');
   const r=loadRun(deck);
   app.innerHTML=`
   <div class="topbar">${backBtn(deck)}<div class="tb-right">${deck.items.length} ${deck.unit}</div></div>
   <h1 class="h-res">${esc(deck.proto?deck.short:deck.pside?`${PGRP[deck.grp]} ${deck.ask} protocols`:deck.title)}</h1>
-  <p class="lede">${deck.proto?`The full protocol, word for word from ${esc(deck.num)}.`:deck.pside?`The ${deck.ask} side of every ${PGRP[deck.grp].toLowerCase()} protocol, word for word from the protocol packet.`:`${deck.card?'The full drug card':esc(deck.ask)}, word for word from P-115.`}</p>
+  <p class="lede">${deck.lede?esc(deck.lede):deck.proto?`The full protocol, word for word from ${esc(deck.num)}.`:deck.pside?`The ${deck.ask} side of every ${PGRP[deck.grp].toLowerCase()} protocol, word for word from the protocol packet.`:`${deck.card?'The full drug card':esc(deck.ask)}, word for word from P-115.`}</p>
   <div class="actions"><button class="btn primary" data-act="start" data-id="${esc(deck.id)}">${r&&!untouched(r)?'Resume drill':'Start drill'}</button></div>
   <div class="list"><ul class="mlist study">${items}</ul></div>`;
 }
