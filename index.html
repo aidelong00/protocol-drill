@@ -2907,7 +2907,7 @@ function renderStudy(){
   const items=deck.items.map(it=>{
     const g=parseAnswer(it.a).map(s=>s.k?`<mark class="k">${esc(s.disp)}</mark>`:esc(s.s)).join('');
     const ac=it.ac?`<span class="c">Acronym: ${esc(acronymOf(it.a).join(' '))}</span>`:'';
-    const mn=it.mn?`<span class="c">Mnemonic: ${esc(mnemonicLetters(it.mn,false))}${store.mnem&&store.mnem[it.d]?' · Mine: '+esc(store.mnem[it.d]):''}</span>`:it.acr?`<span class="c">${esc(it.n)}</span>`:'';
+    const mn=it.mn?`<span class="c">Mnemonic: ${esc(mnemonicLetters(it.mn,false))}${store.mnem&&store.mnem[it.d]?' · Mine: '+esc(store.mnem[it.d]):''}</span>`:'';   // (an acronym card's effects list is its it.n, shown below)
     return `<li><div class="q-row"><span class="q">${esc(itemLabel(deck,it))}</span><button class="btn small" data-act="drillone" data-id="${esc(deck.id)}" data-i="${deck.items.indexOf(it)}" aria-label="Drill just ${esc(itemLabel(deck,it))}">Drill</button></div>${it.c?`<span class="c">${esc(it.c)}</span>`:''}<span class="a">${g}</span>${it.p?`<span class="c">Protocols: ${esc(it.p.join(', '))}</span>`:''}${ac}${mn}${it.n?`<span class="c">${esc(it.n)}</span>`:''}</li>`;
   }).join('');
   const r=loadRun(deck);
