@@ -290,6 +290,7 @@ const ABBR=[
   [['greater','than','or','equal','to'],'gte'],[['equal','to','or','greater','than'],'gte'],[['less','than','or','equal','to'],'lte'],[['equal','to','or','less','than'],'lte'],
   [['greater','than'],'gt'],[['less','than'],'lt'],[['may','repeat'],'mr'],
   [['as','needed'],'prn'],[['base','hospital'],'bh'],
+  [['mg','dl'],'mgdl'],[['mg','per','dl'],'mgdl'],   // blood sugar unit: optional, like mmHg (user's rule, 2026-12-10)
   [['mm','hg'],'mmhg'],[['millimeters','of','mercury'],'mmhg'],[['millimeter','of','mercury'],'mmhg'],[['mm','of','mercury'],'mmhg'],
   [['advanced','life','support'],'als'],[['basic','life','support'],'bls'],[['emergency','medical','services'],'ems'],
   [['emergency','medical','technicians'],'emt'],[['emergency','medical','technician'],'emt'],[['advanced','emt'],'aemt'],
@@ -392,7 +393,7 @@ function canonUser(u,refSet,lee){
 }
 function canonRef(toks){
   for(const [long,short] of ABBR){
-    if(long.length>1&&LEEWAY.keys.has(short)&&short!=='mmhg') continue;
+    if(long.length>1&&LEEWAY.keys.has(short)&&short!=='mmhg'&&short!=='mgdl') continue;
     const out=[];
     for(let i=0;i<toks.length;i++){
       if(long.every((t,j)=>toks[i+j]&&toks[i+j].t===t)){
@@ -407,8 +408,8 @@ function canonRef(toks){
 }
 // Words you may leave out. "and", "or", "not", numbers and comparison signs are never optional.
 const LEEWAY = {
-  keys: new Set('a an the of to in into on at by for from with w via as that which who whom whose this these those it its is are was were be been being has have had also thus well such both there their so but then than while whereas eg ie ~ mmhg degrees per'.split(' ')),
-  exact: new Set('a an the but ~ mmhg degrees per'.split(' '))
+  keys: new Set('a an the of to in into on at by for from with w via as that which who whom whose this these those it its is are was were be been being has have had also thus well such both there their so but then than while whereas eg ie ~ mmhg mgdl degrees per'.split(' ')),
+  exact: new Set('a an the but ~ mmhg mgdl degrees per'.split(' '))
 };
 const CRIT = t => t==='and'||t==='or'||t==='not'||t==='no'||t==='gte'||t==='gt'||t==='lte'||t==='lt'||/^\d/.test(t);
 const CRIT_LABEL = {gte:'≥',gt:'>',lte:'≤',lt:'<'};
@@ -558,7 +559,9 @@ const RCACHE = new Map();
 // Mechanisms: an "and" that only joins things (where a comma would do) may be left out; "and/or" stays word for word.
 // Words you may leave out: in mechanisms, a joining "and"; anywhere, the "or" that ends a comma list ("hydrocarbons,
 // or liquid ingestions"). Never part of "and/or".
-const andSkips=(ref,O,i)=>{ const x=ref.toks[i]; if(ref.slash.has(i)||ref.slash.has(i-1)) return false;
+const andSkips=(ref,O,i)=>{ const x=ref.toks[i];
+  if(O&&O.dn&&inSeq(ref.tt||(ref.tt=ref.toks.map(y=>y.t)),i,O.dn)) return true;   // a dose box's own drug name ("albuterol/levalbuterol" too)
+  if(ref.slash.has(i)||ref.slash.has(i-1)) return false;
   return (x.t==='and'&&!!(O&&O.andok))||(x.t==='or'&&!!x.lor); };
 function refOf(answer,phr){
   const key=phr?'\u0001'+answer:answer;
@@ -829,6 +832,8 @@ function userToks(text,ref,lee,o){
     if(hl&&!hs) u=u.map(t=>t===S?L:t); else if(hs&&!hl) u=u.map(t=>t===L?S:t);
   }
   u=ofSwap(u,ref);
+  // a dose box's own drug name isn't graded at all, wherever you write it (the card's copy is optional too: andSkips)
+  if(o&&o.dn) u=u.filter((t,j)=>!inSeq(u,j,o.dn,tokEq));
   if(!ref.tw2) ref.tw2={};
   const tk=lee===LEEWAY.exact?'e':'k'; if(!ref.tw2[tk]) ref.tw2[tk]=twiceIn(ref.toks.map(x=>x.t),lee);
   return dedupe(u.filter(t=>!lee.has(t)),ref.tw2[tk]);
@@ -1029,7 +1034,25 @@ function gradeProt(expected,text){
 // Cards whose answer is "None" (no contraindications) or "Not indicated for use in pediatrics".
 const NONE_OK=new Set(['none','na','n a','not applicable','no contraindications','none listed']);
 const NA_OK=new Set(['na','n a','not applicable','not indicated','none']);
-const optsOf=item=>({any:!!item.any,lenient:!!item.lenient,eff:!!item.eff,alt:item.alt||null,phr:!!item.phr,andok:!!item.andok});
+// Dose boxes: the drug's own name may be left out, or written where the box doesn't have it, since it's obviously
+// that drug (user's rule, 2026-12-10). Not its concentration ("1:10,000", "D10") or any other drug in the box.
+// A multi-word name counts only as the whole name ("calcium chloride", not the "calcium" of "calcium channel blocker").
+const DRUG_ALSO={'Buprenorphine-Naloxone':[['suboxone']]};
+const DN_CACHE=new Map();
+function drugToks(name){
+  if(DN_CACHE.has(name)) return DN_CACHE.get(name);
+  const seqs=[], add=q=>{ q=q.filter(t=>!CRIT(t)); if(q.length&&!q.some(t=>/^\d/.test(t))&&!seqs.some(x=>x.join(' ')===q.join(' '))) seqs.push(q); };
+  name.replace(/\([^)]*\)/g,' ').split('/').forEach(bare=>{ add(norm(bare)); add(norm(bare.replace(/-/g,' '))); add(refOf(bare).toks.map(x=>x.t)); });
+  (DRUG_ALSO[name]||[]).forEach(add);
+  DN_CACHE.set(name,seqs); return seqs;
+}
+// is token i of toks part of one of these names, written out in a row?
+function inSeq(toks,i,seqs,eq){
+  const same=eq||((a,b)=>a===b);
+  for(const q of seqs) for(let s0=Math.max(0,i-q.length+1);s0<=i;s0++){ if(s0+q.length<=toks.length&&q.every((t,k)=>same(t,toks[s0+k]))) return true; }
+  return false;
+}
+const optsOf=item=>({any:!!item.any,lenient:!!item.lenient,eff:!!item.eff,alt:item.alt||null,phr:!!item.phr,andok:!!item.andok,dn:item.dn?drugToks(item.d):null});
 function gradeItem(item,text,mode){
   if(item.none||item.na){
     const raw=norm(text), t=raw.filter(x=>x!=='a'&&x!=='an'&&x!=='the').join(' ');
@@ -1188,7 +1211,7 @@ function nextWord(item,text,mode){
   if(item.none) return 'None';
   if(item.na) return 'NA';
   const ref=refOf(item.a,item.phr); const lee=LEEWAY[mode];
-  const O=optsOf(item);
+  const O=Object.assign(optsOf(item),{dn:null});   // (a dose box's drug name is a word to show, so keep it in what you typed too)
   const req=[]; ref.toks.forEach((x,i)=>{ if(!lee.has(x.t)&&!x.opt) req.push(i); });   // (next word shows the card's own words, a joining "and" included)
   const R=req.map(i=>effRef(ref.toks[i].t,O));
   if(!R.length) return null;
@@ -1519,8 +1542,8 @@ const BUILTIN=[
  {id:'class',title:'Learn every classification',short:'Classifications',ask:'Classification',hint:'Phrases in any order',ph:'Type the classification',unit:'drugs',items:CLASS.map(([d,a])=>Object.assign({d,a,any:1,phr:1},CLASS_ALT[d]?{alt:CLASS_ALT[d]}:{}))},
  {id:'ind',title:'Learn every indication',short:'Indications',ask:'Indications',ph:'Type the indications',unit:'cards',items:IND.map(([d,a,p])=>({d,a,p,nw:1}))},
  {id:'contra',title:'Learn every contraindication',short:'Contraindications',ask:'Contraindications',hint:'If none, write \u201cNone\u201d',ph:'Type the contraindications',unit:'drugs',items:CONTRA.map(([d,a,x])=>x?{d,a,none:1,nw:1}:{d,a,nw:1})},
- {id:'dose',title:'Learn every adult dose',short:'Adult doses',ask:'Adult Dose',hint:'Type >= for \u2265 and <= for \u2264',ph:'Type the full adult dose',unit:'cards',items:DOSE.map(([d,a])=>({d,a}))},
- {id:'peds',title:'Learn every pediatric dose',short:'Pediatric doses',ask:'Pediatric Dose',hint:'If not indicated for use in pediatrics, write \u201cNA\u201d. Type >= for \u2265 and <= for \u2264',ph:'Type the full pediatric dose',unit:'cards',items:PEDS.map(([d,a,x])=>x?{d,a,na:1}:{d,a})},
+ {id:'dose',title:'Learn every adult dose',short:'Adult doses',ask:'Adult Dose',hint:'Type >= for \u2265 and <= for \u2264',ph:'Type the full adult dose',unit:'cards',items:DOSE.map(([d,a])=>({d,a,dn:1}))},
+ {id:'peds',title:'Learn every pediatric dose',short:'Pediatric doses',ask:'Pediatric Dose',hint:'If not indicated for use in pediatrics, write \u201cNA\u201d. Type >= for \u2265 and <= for \u2264',ph:'Type the full pediatric dose',unit:'cards',items:PEDS.map(([d,a,x])=>x?{d,a,na:1}:{d,a,dn:1})},
  {id:'adv',title:'Learn every adverse effect',short:'Adverse effects',ask:'Adverse Effects',hint:'Any order',ph:'Type every adverse effect',unit:'drugs',items:ADV.map(([d,a,mn])=>({d,a,mn,any:1,lenient:1}))},
  {id:'notes',title:'Learn every drug card note',short:'Notes',ask:'Notes',hint:'Bullets in any order',ph:'Type the notes',unit:'cards',items:NOTES.map(([d,a])=>({d,a,nw:1,any:1}))}
 ];

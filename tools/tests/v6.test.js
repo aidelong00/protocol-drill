@@ -10,7 +10,7 @@ const dose=I('dose','Aspirin'), notes=I('notes','Aspirin'); const N=M.displayTex
 for(const mode of ['keys','exact']){
   for(const t of ['Aspirin 324 mg chewable PO','ASA 324 mg chewable PO','asa 324 mg chewable PO','Aspirn 324 mg chewable PO']){ ok(M.gradeItem(dose,t,mode).pass,`dose "${t}" (${mode})`); ok(live(dose,t+' x',mode)==='ok',`dose live "${t}" (${mode})`); }
   ok(!M.gradeItem(dose,'ASA 325 mg chewable PO',mode).pass,`325 still fails (${mode})`);
-  ok(!M.gradeItem(dose,'324 mg chewable PO',mode).pass,`no drug name fails (${mode})`);
+  ok(M.gradeItem(dose,'324 mg chewable PO',mode).pass,`no drug name passes in a dose box (user's rule 2026-12-10) (${mode})`);
   const vars=[
     N.replace(/aspirin/g,'ASA').replace(/Aspirin/g,'ASA'),
     N.replace('If aspirin is not given','If aspirin is withheld'),

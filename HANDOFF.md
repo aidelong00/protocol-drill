@@ -233,6 +233,20 @@ rename anything it searches for, update the script.
 - An extra "and"/"or" joining a list is fine, except "IV and IO" for "IV/IO".
 - **Mechanisms only:** a joining "and" can be left out ("glucose, inhibits…"). Writing "or" in its place fails.
   "and/or" stays word for word. Show next word still shows the "and".
+- **Dose boxes: the drug's own name is optional (2026-12-10, user's rule: "if it says the drug itself in the dose box
+  it can be omitted because obviously it's that drug").** Adult and pediatric dose items (`dn:1` on DOSE/PEDS, also
+  in drug cards) get `optsOf(item).dn = drugToks(item.d)`: the name's token sequences (whole name only: "calcium
+  chloride"/"CaCl2", never the "calcium" of "calcium channel blocker"; "albuterol" and "levalbuterol" separately;
+  Bup-Nal also "Suboxone", `DRUG_ALSO`). Card side: `andSkips` makes those tokens optional (checked before the
+  slash guard, so "albuterol/levalbuterol" is optional too). Your side: `userToks` drops them, wherever you write
+  them (so writing "Fentanyl" where the box doesn't name it is fine, typos too via `tokEq`). Not optional: the
+  concentration ("1:10,000"), "D10" (Claude's call, offered to the user), "Push-dose", any other drug in the box.
+  `nextWord` reads with the name kept (`dn:null`) so it still shows the name. Test: `drugname`; `v6` now expects
+  "324 mg chewable PO" to pass for Aspirin.
+- **mg/dL is optional (2026-12-10, user's rule: "for blood sugars you don't need to write mg/dL every time").**
+  Every mg/dL in the cards and protocols is a blood sugar (16 places). Works like mmHg: `ABBR` `mg dl` / `mg per dl`
+  → `mgdl`, which is in both `LEEWAY` sets (and canonRef merges it like mmhg). "mg" alone is still an extra word,
+  and the number still counts. Show next word skips it, like mmHg.
 - **The "or" that ends a comma list can be left out, on every card and protocol (2026-12-10, user's Activated
   Charcoal case: "Caustic agents, hydrocarbons, liquid ingestions" for "…, hydrocarbons, or liquid ingestions").**
   Writing "and" in its place fails ("“and” for “or”"), except on lenient (adverse-effect) cards. Only ", or"
@@ -354,6 +368,8 @@ rename anything it searches for, update the script.
   - `voice`: spoken / spelled-out forms on every card that uses each abbreviation.
   - `extra`: extra words fail (Acetaminophen case), with the forgiven cases. `lgl`: LGL = Lown-Ganong-Levine.
   - `listor`: every list-ending ", or" can be left out; "and" in its place fails. (`grade2` skips those "or"s.)
+  - `mgdl`: mg/dL optional on every card and protocol section that has it.
+  - `drugname`: every dose box passes with its own drug name left out or added; concentration, D10, other drugs count.
   - `proto`: protocol data shape, acronym rules, and every protocol section typed as shown passes (both modes),
     live check stays ok, next word works.
   - `grade.test.js` was retired: it predates the verbatim cards.
@@ -385,6 +401,7 @@ rename anything it searches for, update the script.
    a few users. If many classmates use it, lengthen the save delay.
 8. Old `ABBR` entries for "1st"/"first" are dead code now (ordinals become digits first). Harmless.
 9. Acronym skips "1."/"a." list markers (shows the first letter of the item instead of 1, 2, 3). Not asked about.
+10. Dose boxes: "D10" (Dextrose) is still required, like epinephrine's concentration. Offered: make it optional too.
 
 ## 8. History (what was built, in order)
 
@@ -402,7 +419,7 @@ grading of only the typed part (Magnesium Sulfate case). Handoff script; then "s
 (58 protocols from the 2026-27 packet), Drugs tab, Acronym; grader fixes found by the protocol text: "15 to 33 kg"
 in exact mode (refOf now reads a standalone "to"/dash between numbers as a range), and two typed words are no
 longer joined when the card itself has them side by side ("<70mm Hg" on a card that also says "mmHg").
-2026-12-05: extra words count as mistakes; LGL = Lown-Ganong-Levine. 2026-12-10: a list-ending "or" may be left out.
+2026-12-05: extra words count as mistakes; LGL = Lown-Ganong-Levine. 2026-12-10: a list-ending "or" may be left out; mg/dL optional; a dose box's own drug name optional.
 
 `nwacc.js` last results: verbatim 100%, swapped words 98.5%, wrong word 86.8%, word from later 83.3%, inserted
 word 93.9%.
